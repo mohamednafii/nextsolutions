@@ -12,24 +12,18 @@ type Intro = (slide: HTMLElement) => gsap.core.Timeline
 const all = (root: HTMLElement, sel: string) => Array.from(root.querySelectorAll<HTMLElement>(sel))
 const one = (root: HTMLElement, sel: string) => root.querySelector<HTMLElement>(sel)
 
-/** 01 — the site settles, then scrolls just enough to show its next section. */
+/** 01 — the front site settles, the two others fan out behind it, its phone rises. The pages stay still (client's choice). */
 const web: Intro = (slide) => {
   const tl = gsap.timeline({ paused: true })
-  const screen = one(slide, '.xw-screen')
-  const house = one(slide, '[data-xw-house]')
   tl.fromTo(one(slide, '[data-xw-device]'), { scale: 0.965 }, { scale: 1, duration: 1.2 }, 0)
-    .fromTo(all(slide, '[data-xw-hero] > *'), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.09 }, 0.2)
     .fromTo(
-      one(slide, '[data-xw-site]'),
-      { y: 0 },
-      {
-        // About two thirds of the next section, never more than a fifth of the screen.
-        y: () => -Math.round(Math.min((house?.offsetHeight ?? 0) * 0.7, (screen?.clientHeight ?? 0) * 0.22)),
-        duration: 1.6,
-        ease: 'power2.inOut',
-      },
-      1.35,
+      all(slide, '[data-xw-back]'),
+      // From behind the front window (one deck step = 13% of the stage = 23.2% of a window)
+      { xPercent: (_: number, el: HTMLElement) => (el.classList.contains('xw-back-2') ? -46.4 : -23.2), opacity: 0 },
+      { xPercent: 0, opacity: 1, duration: 1.1, ease: 'power3.out', stagger: 0.14 },
+      0.25,
     )
+    .fromTo(one(slide, '[data-xw-phone]'), { y: 48, opacity: 0 }, { y: 0, opacity: 1, duration: 0.95, ease: 'power3.out' }, 0.6)
   return tl
 }
 
@@ -83,4 +77,4 @@ export const INTROS: Record<string, Intro> = { web, flow, saas }
 
 /** Every element an intro touches, so a motion-preference change can reset them. */
 export const INTRO_TARGETS =
-  '[data-xw-device],[data-xw-hero]>*,[data-xw-site],[data-xf-line],[data-xf-port],[data-xf-node],[data-xf-bolt],[data-xf-running],[data-xf-done],[data-xf-detail],[data-xf-row],[data-xf-ok],[data-xd-dash],[data-xd-code],[data-xd-chip],[data-xd-log],[data-xd-secure],[data-xd-ok]'
+  '[data-xw-device],[data-xw-back],[data-xw-phone],[data-xw-site],[data-xw-phone-site],[data-xf-line],[data-xf-port],[data-xf-node],[data-xf-bolt],[data-xf-running],[data-xf-done],[data-xf-detail],[data-xf-row],[data-xf-ok],[data-xd-dash],[data-xd-code],[data-xd-chip],[data-xd-log],[data-xd-secure],[data-xd-ok]'

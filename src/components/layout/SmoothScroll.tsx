@@ -47,6 +47,18 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // Modal open (project showcase): freeze the page scroll, then give it back.
+  useEffect(() => {
+    const lock = () => lenisRef.current?.stop()
+    const unlock = () => lenisRef.current?.start()
+    window.addEventListener('ns:scroll-lock', lock)
+    window.addEventListener('ns:scroll-unlock', unlock)
+    return () => {
+      window.removeEventListener('ns:scroll-lock', lock)
+      window.removeEventListener('ns:scroll-unlock', unlock)
+    }
+  }, [])
+
   // "Back to top" (footer): ride the smooth-scroll engine when it runs.
   useEffect(() => {
     const top = () => {

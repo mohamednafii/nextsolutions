@@ -3,13 +3,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
 import type { Dictionary } from '@/content'
 import { href as route, projectHref, type Locale } from '@/lib/i18n'
 import { gsap, useGSAP, ScrollTrigger, FULL, REDUCED, whenNear } from '@/lib/gsap'
 import { ChapterLabel } from '@/components/ui/ChapterLabel'
 import { SplitTitle } from '@/components/motion/SplitTitle'
 import { getShowcase, type ShowcaseProject } from '@/content/showcase'
+import { LiveScreen, LAPTOP, PHONE } from '@/components/work/LiveScreen'
+import { ProjectShowcase } from '@/components/work/ProjectShowcase'
 
 type R = Dictionary['home']['realisations']
 
@@ -53,6 +55,11 @@ function pose(off: number, wide: boolean) {
  * neighbours wait small and faded on the left and right, cut by the screen
  * edges; every few seconds the carousel slides to the next one (smooth
  * ≈1s move, the incoming phone lagging a little for depth).
+ * Live screens: the real site (full-page capture from the project videos) is
+ * projected on the laptop and phone screens; hovering the centre project makes
+ * both pages scroll slowly (touch: while the carousel is on screen). Click on
+ * the centre project: the showcase dialog, the same site flat (no 3D), desktop
+ * and mobile, scrolling like a film.
  * Navigation: swipe / drag, the side projects, arrows, ← → keys, progress bars;
  * pause button (WCAG 2.2.2), pauses on hover, keyboard focus, off screen and in
  * a hidden tab. Centre composition: restrained pointer parallax, click opens
@@ -66,6 +73,10 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
   const n = items.length
   const [active, setActive] = useState(0)
   const [playing, setPlaying] = useState(true)
+  const [live, setLive] = useState(false)
+  const [seen, setSeen] = useState(false)
+  const [touch, setTouch] = useState(false)
+  const [open, setOpen] = useState<ShowcaseProject | null>(null)
   const st = useRef({
     i: 0,
     motion: false,
@@ -114,6 +125,7 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
     const from = s.i
     s.i = to
     setActive(to)
+    setLive(false) // the new centre project waits for its own hover
     if (!s.motion) {
       s.tl?.kill()
       layout()
@@ -179,6 +191,7 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
         end: 'bottom 15%',
         onToggle: (self) => {
           s.inView = self.isActive
+          setSeen(self.isActive)
           sync()
         },
       })
@@ -282,6 +295,7 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
   const onSlide = (k: number) => {
     if (st.current.dragged) return
     if (k === st.current.i) {
+      if (items[k].site) return show(items[k])
       const h = items[k].href
       if (!h) return
       if (isExternal(h)) window.open(resolve(h, locale), '_blank', 'noopener,noreferrer')
@@ -298,10 +312,37 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
       step(-1)
     }
   }
+  // Over the stage: the rotation waits.
   const hover = (on: boolean) => (e: RPointerEvent) => {
     if (e.pointerType !== 'mouse') return
     st.current.hover = on
+    if (!on) setLive(false)
     sync()
+  }
+  // Only the centre project's laptop or phone under the mouse makes its site scroll
+  // (not the whole stage: passing over it while scrolling the page must not start it).
+  const hoverDevice = (on: boolean) => (e: RPointerEvent) => {
+    if (e.pointerType === 'mouse') setLive(on)
+  }
+
+  // Touch screens (no hover): the centre site scrolls while the carousel is on screen.
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: none)')
+    const apply = () => setTouch(mq.matches)
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [])
+
+  const closeShowcase = useCallback(() => {
+    setOpen(null)
+    st.current.keyboard = false
+    sync()
+  }, [])
+  const show = (p: ShowcaseProject) => {
+    st.current.keyboard = true // the rotation waits while the showcase is open
+    sync()
+    setOpen(p)
   }
 
   if (n === 0) return null
@@ -359,8 +400,13 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
                   className={`rz-slide ${p.phone ? '' : 'no-phone'}`}
                   onClick={() => onSlide(k)}
                 >
-                  <span data-rz-laptop className="rz-dev rz-laptop">
-                    <span data-rz-tilt="laptop" className="block">
+                  <span
+                    data-rz-laptop
+                    className="rz-dev rz-laptop"
+                    onPointerEnter={on ? hoverDevice(true) : undefined}
+                    onPointerLeave={on ? hoverDevice(false) : undefined}
+                  >
+                    <span data-rz-tilt="laptop" className="relative block">
                       <Image
                         src={p.laptop!.src}
                         alt=""
@@ -370,11 +416,17 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
                         draggable={false}
                         className="rz-laptop-img"
                       />
+                      {p.site && <LiveScreen geo={LAPTOP} page={p.site.desktop} playing={on && (live || (touch && seen))} />}
                     </span>
                   </span>
                   {p.phone && (
-                    <span data-rz-phone className="rz-dev rz-phone">
-                      <span data-rz-tilt="phone" className="block">
+                    <span
+                      data-rz-phone
+                      className="rz-dev rz-phone"
+                      onPointerEnter={on ? hoverDevice(true) : undefined}
+                      onPointerLeave={on ? hoverDevice(false) : undefined}
+                    >
+                      <span data-rz-tilt="phone" className="relative block">
                         <Image
                           src={p.phone.src}
                           alt=""
@@ -384,6 +436,13 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
                           draggable={false}
                           className="rz-phone-img"
                         />
+                        {p.site?.mobile && (
+                          <>
+                            <LiveScreen geo={PHONE} page={p.site.mobile} playing={on && (live || (touch && seen))} />
+                            {/* eslint-disable-next-line @next/next/no-img-element -- transparent overlay at the render's own size */}
+                            <img src="/images/realisations/phone-island.png" alt="" width={675} height={1483} className="rz-island" draggable={false} />
+                          </>
+                        )}
                       </span>
                     </span>
                   )}
@@ -402,7 +461,16 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
                 {p.tag && <span className="text-blue"> · {r.tags[p.tag]}</span>}
               </p>
               <h3 className="rz-name">
-                {p.href ? (
+                {p.site ? (
+                  <button type="button" tabIndex={k === active ? 0 : -1} className="rz-name-link" aria-haspopup="dialog" aria-label={`${r.open} — ${p.name}`} onClick={() => show(p)}>
+                    <span className="link-draw pb-1">{p.name}</span>
+                    <span className="orb-btn rz-go" aria-hidden="true">
+                      <svg viewBox="0 0 20 20">
+                        <path d="M6 14 14 6M7.5 6H14v6.5" />
+                      </svg>
+                    </span>
+                  </button>
+                ) : p.href ? (
                   <Link
                     href={resolve(p.href, locale)}
                     tabIndex={k === active ? 0 : -1}
@@ -474,6 +542,7 @@ export function Realisations({ r, locale }: { r: R; locale: Locale }) {
         </p>
       </div>
 
+      <ProjectShowcase project={open} r={r} locale={locale} onClose={closeShowcase} />
     </section>
   )
 }

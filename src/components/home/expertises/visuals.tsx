@@ -1,6 +1,7 @@
 import Image from 'next/image'
-import localFont from 'next/font/local'
+import type { ReactNode } from 'react'
 import type { Dictionary } from '@/content'
+import { projects } from '@/content/showcase'
 
 /**
  * The three demonstrations of chapter 03 « Nos expertises ».
@@ -12,105 +13,74 @@ import type { Dictionary } from '@/content'
 
 type X = Dictionary['home']['expertises']
 
-/* The fictional client's own typeface (only this demo site uses it; not preloaded). */
-const riadSerif = localFont({
-  src: [
-    { path: '../../../fonts/cormorant-garamond-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: '../../../fonts/cormorant-garamond-latin-500-italic.woff2', weight: '500', style: 'italic' },
-  ],
-  variable: '--font-riad',
-  display: 'swap',
-  preload: false,
-  fallback: ['Georgia', 'serif'],
-})
-
-const Arrow = () => (
-  <svg viewBox="0 0 20 20" aria-hidden="true">
-    <path d="M4 10h12M11 5l5 5-5 5" />
-  </svg>
-)
 const Check = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true">
     <path d="M5.5 10.5l3 3 6-7" />
   </svg>
 )
 
-/* ── 01 Sites web — a custom site, not a template ─────────────────────────── */
+/* ── 01 Sites web — our own sites, a deck of different faces ─────────────── */
 
-export function WebVisual({ w }: { w: X['web'] }) {
+/*
+ * Real sites from « Nos réalisations » (same full-page captures as the
+ * carousel). In front, one site in a browser with its phone version; behind,
+ * two other sites fanned out: no two alike — custom, not a template.
+ */
+const FRONT = 'riad-les-palmiers'
+const BACK = ['zappstore', 'atlas-estates']
+const site = (id: string) => {
+  const p = projects.find((x) => x.id === id && x.site)
+  if (!p?.site) throw new Error(`showcase project without captures: ${id}`)
+  return { name: p.name, ...p.site }
+}
+
+function Browser({ name, children, front = false, className = '' }: { name: string; children: ReactNode; front?: boolean; className?: string }) {
   return (
-    <div className={`xw ${riadSerif.variable}`}>
-      <div className="xw-device" data-xw-device>
-        <div className="xw-bar">
-          <span className="xw-dots">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="xw-url">{w.brand.join(' ')}</span>
-        </div>
-        <div className="xw-screen">
-          <div className="xw-nav">
-            <span className="xw-logo">
-              {w.brand[0]}
-              <br />
-              {w.brand[1]}
-            </span>
-            <span className="xw-links">
-              {w.nav.map((n) => (
-                <span key={n}>{n}</span>
-              ))}
-            </span>
-            <span className="xw-book">{w.book}</span>
-            <span className="xw-burger">
-              <i />
-              <i />
-            </span>
-          </div>
-          <div className="xw-site" data-xw-site>
-            <div className="xw-hero">
-              <Image
-                src="/images/expertises/riad-courtyard.webp"
-                width={860}
-                height={552}
-                alt=""
-                sizes="(min-width: 1024px) 560px, 60vw"
-                className="xw-photo"
-              />
-              <div className="xw-hero-copy" data-xw-hero>
-                <p className="xw-kicker">{w.kicker}</p>
-                <p className="xw-h1">
-                  {w.hero[0]}
-                  <br />
-                  <em>{w.hero[1]}</em>
-                </p>
-                <span className="xw-cta">
-                  {w.cta}
-                  <Arrow />
-                </span>
-              </div>
-            </div>
-            <div className="xw-house" data-xw-house>
-              <div>
-                <p className="xw-kicker">{w.overline}</p>
-                <p className="xw-h2">
-                  {w.heading[0]}
-                  <br />
-                  {w.heading[1]}
-                </p>
-              </div>
-              <ul className="xw-list">
-                {w.items.map((it) => (
-                  <li key={it}>
-                    {it}
-                    <Arrow />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
+    <div className={`xw-win ${className}`} data-xw-device={front || undefined} data-xw-back={front ? undefined : ''}>
+      <div className="xw-bar">
+        <span className="xw-dots">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="xw-url">{name}</span>
       </div>
+      <div className="xw-screen">{children}</div>
+    </div>
+  )
+}
+
+export function WebVisual() {
+  const front = site(FRONT)
+  const back = BACK.map(site)
+  return (
+    <div className="xw">
+      {back
+        .map((b, k) => (
+          <Browser key={b.name} name={b.name} className={`xw-back xw-back-${k + 1}`}>
+            <Image src={b.desktop.src} width={b.desktop.width} height={b.desktop.height} alt="" sizes="560px" unoptimized className="xw-cap" />
+          </Browser>
+        ))
+        .reverse()}
+
+      <Browser name={front.name} front className="xw-front">
+        <div className="xw-page" data-xw-site>
+          <Image src={front.desktop.src} width={front.desktop.width} height={front.desktop.height} alt="" sizes="(min-width: 1024px) 680px, 1px" unoptimized className="xw-cap xw-cap-d" />
+          {front.mobile && (
+            <Image src={front.mobile.src} width={front.mobile.width} height={front.mobile.height} alt="" sizes="(min-width: 1024px) 1px, 60vw" unoptimized className="xw-cap xw-cap-m" />
+          )}
+        </div>
+      </Browser>
+
+      {front.mobile && (
+        <div className="xw-phone" data-xw-phone>
+          <div className="xw-phone-screen">
+            <div className="xw-page" data-xw-phone-site>
+              <Image src={front.mobile.src} width={front.mobile.width} height={front.mobile.height} alt="" sizes="180px" unoptimized className="xw-cap" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

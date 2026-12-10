@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>): Promis
  * 01 the film (Hero) → 02 the statement (Vision) → 03 what we do, one
  * expertise at a time (Expertises) → 04 the proof (work)
  * → 05 how we create value (approche: site, SEO, automation, product)
- * → 06 who builds it (the two co-founders) → 07 the final statement, from
+ * → 06 who we are (the agency: the N, the arrow, the studio) → 07 the final statement, from
  * us to you (the lights go down; the footer continues on the same Ink).
  * ExpertiseShowcase, SolutionsList and WhyStatement are kept in the codebase
  * but no longer on the homepage (client decision, 2026-11-22). Light surfaces between the two Ink bookends.
@@ -50,7 +50,7 @@ export default async function Home({ params }: PageProps<'/[lang]'>) {
       <Realisations r={t.home.realisations} locale={lang} />
       {/* « Notre approche »: four chapters, each one shown rather than described */}
       <Approche a={t.home.approche} locale={lang} />
-      {/* « L’agence »: the two co-founders, portraits first */}
+      {/* « L’agence »: the agency itself — the N and the arrow, the studio, four facts */}
       <Agence g={t.home.agence} />
       {/* « On a parlé de nous. Parlons de vous. »: the final statement; the footer continues on the same Ink */}
       <Finale f={t.home.finale} startHref={startHref} />

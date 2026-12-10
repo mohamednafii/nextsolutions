@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import localFont from 'next/font/local'
+import type { CSSProperties } from 'react'
 import type { Dictionary } from '@/content'
 
 /**
@@ -8,22 +8,30 @@ import type { Dictionary } from '@/content'
  * container units of the demo (each one scales as a single picture). Motion
  * lives in ./story.ts; the CSS default of every element is its FINAL state, so
  * without JavaScript or with reduced motion each demo shows its result.
- * One fictional client (Maison Safran, a caterer in Casablanca) runs through
- * the four chapters; the section says so.
+ * Chapters 01 and 02 run on two sites we built (full-page captures from
+ * public/images/realisations, 829 px wide); the overlays (cursor, press, typed
+ * values, confirmation) are placed in % of those captures. The section says the
+ * journeys and data are illustrative.
  */
 
 type A = Dictionary['home']['approche']
 
-/* The fictional client's typeface (demo sites only; not preloaded). */
-const demoSerif = localFont({
-  src: [
-    { path: '../../../fonts/cormorant-garamond-latin-500-normal.woff2', weight: '500', style: 'normal' },
-    { path: '../../../fonts/cormorant-garamond-latin-500-italic.woff2', weight: '500', style: 'italic' },
-  ],
-  variable: '--font-demo-serif',
-  display: 'swap',
-  preload: false,
-  fallback: ['Georgia', 'serif'],
+/** A full-page capture: width 829, the height of the page. */
+const shot = (id: string, view: 'desktop' | 'mobile', height: number) => ({
+  src: `/images/realisations/${id}-${view}.webp`,
+  width: view === 'desktop' ? 829 : 440,
+  height,
+})
+const RIAD = shot('riad-les-palmiers', 'desktop', 4430)
+const RIAD_M = shot('riad-les-palmiers', 'mobile', 12533)
+const HORMA = shot('horma-group', 'desktop', 3834)
+
+/** Box in capture pixels → absolute position in % of the capture. */
+const at = (img: { width: number; height: number }, x: number, y: number, w = 0, h = 0) => ({
+  left: `${(x / img.width) * 100}%`,
+  top: `${(y / img.height) * 100}%`,
+  ...(w ? { width: `${(w / img.width) * 100}%` } : {}),
+  ...(h ? { height: `${(h / img.height) * 100}%` } : {}),
 })
 
 const Check = () => (
@@ -37,7 +45,7 @@ const Lock = () => (
     <path d="M7.5 9V7a2.5 2.5 0 0 1 5 0v2" />
   </svg>
 )
-const Cursor = (props: Record<string, string>) => (
+const Cursor = (props: { style?: CSSProperties } & { [data: `data-${string}`]: string }) => (
   <svg viewBox="0 0 16 22" className="ap-cursor" aria-hidden="true" {...props}>
     <path d="M1 1v17.5l4.6-4.4 3 6.9 2.9-1.3-3-6.8h6.3L1 1z" fill="#fff" stroke="#0F1418" strokeWidth="1.2" strokeLinejoin="round" />
   </svg>
@@ -50,62 +58,18 @@ const Dots = () => (
   </span>
 )
 
-/* ── 01 — From a brief to a mobile site ───────────────────────────────────── */
-
-function MiniSite({ d }: { d: A['web']['demo'] }) {
-  return (
-    <div className="aw-site-in">
-      <div className="aw-nav">
-        <span className="aw-brand">{d.brand}</span>
-        <span className="aw-links">
-          {d.nav.map((n) => (
-            <span key={n}>{n}</span>
-          ))}
-        </span>
-        <span data-w-navcta className="aw-pill">{d.cta}</span>
-      </div>
-      <div className="aw-hero">
-        <div className="aw-copy">
-          <span className="aw-kicker">{d.kicker}</span>
-          <span className="aw-h1">
-            <span data-w-h>{d.headline[0]}</span>
-            <em data-w-h>{d.headline[1]}</em>
-          </span>
-          <span data-w-h className="aw-sub">{d.sub}</span>
-          <span data-w-h data-w-cta className="aw-cta">
-            {d.cta}
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M4 10h12M11 5l5 5-5 5" />
-            </svg>
-            <Cursor data-w-cursor="" />
-          </span>
-        </div>
-        <div className="aw-photo">
-          <Image src="/images/approche/plat.webp" alt="" width={628} height={572} sizes="(min-width: 1024px) 22vw, 40vw" className="h-full w-full object-cover" />
-        </div>
-      </div>
-      <div className="aw-cards">
-        {d.cards.map((c, i) => (
-          <span key={c} data-w-card className="aw-card">
-            <b>0{i + 1}</b>
-            {c}
-          </span>
-        ))}
-      </div>
-    </div>
-  )
-}
+/* ── 01 — From a brief to a mobile site (Riad Les Palmiers) ───────────────── */
 
 export function WebDemo({ c }: { c: A['web'] }) {
   const d = c.demo
   return (
-    <div data-ap-demo className={`aw ${demoSerif.variable}`}>
+    <div data-ap-demo className="aw">
       <div data-w-browser className="aw-browser">
         <div className="ap-bar">
           <Dots />
           <span className="ap-url">
             <Lock />
-            {d.url}
+            {d.site}
             <span data-w-load className="ap-load" />
           </span>
         </div>
@@ -122,19 +86,21 @@ export function WebDemo({ c }: { c: A['web'] }) {
               ))}
             </dl>
           </div>
-          {/* 02 — the wireframe (same layout as the site, in strokes) */}
+          {/* 02 — the wireframe: the first screen of the site, in strokes (viewBox = 829 × 518 capture px × 1.93) */}
           <svg data-w-wire className="aw-wire" viewBox="0 0 1600 1000" aria-hidden="true">
-            <path pathLength={1} d="M60 40h1480v70H60z" />
-            <path pathLength={1} d="M100 250h480v60H100zM100 330h560v60H100z" />
-            <path pathLength={1} d="M100 430h440v24H100zM100 470h360v24H100z" />
-            <path pathLength={1} d="M100 540h300v70H100z" />
-            <path pathLength={1} d="M840 170h700v520H840zM840 170l700 520M1540 170L840 690" />
-            <path pathLength={1} d="M60 760h470v180H60zM565 760h470v180H565zM1070 760h470v180h-470z" />
+            <path pathLength={1} d="M27 19h234v70H27zM1343 23h224v58h-224z" />
+            <path pathLength={1} d="M309 42h820v22H309z" />
+            <path pathLength={1} d="M0 102h1600v863H0z" />
+            <path pathLength={1} d="M116 415h1370v68H116zM525 500h552v21H525z" />
+            <path pathLength={1} d="M21 583h1560v102H21zM506 600v68M990 600v68" />
+            <path pathLength={1} d="M1556 634a31 31 0 1 1-62 0a31 31 0 1 1 62 0" />
           </svg>
-          {/* 03 — the designed site; 04 — working, interactive */}
+          {/* 03 — the designed site; 04 — working: a search, then the page scrolls */}
           <div data-w-site className="aw-site">
             <div data-w-scroll className="aw-scroll">
-              <MiniSite d={d} />
+              <Image data-w-shot src={RIAD.src} alt="" width={RIAD.width} height={RIAD.height} unoptimized className="aw-shot" />
+              <span data-w-press className="ap-press" style={at(RIAD, 774, 313, 32, 32)} />
+              <Cursor data-w-cursor="" style={at(RIAD, 790, 332)} />
             </div>
           </div>
         </div>
@@ -142,44 +108,52 @@ export function WebDemo({ c }: { c: A['web'] }) {
       {/* 05 — the same site on a phone */}
       <div data-w-phone className="aw-phone">
         <div className="aw-phone-screen">
-          <div className="aw-m-nav">
-            <span className="aw-brand">{d.brand}</span>
-            <span className="aw-burger" aria-hidden="true">
+          <span className="aw-island" />
+          <div className="aw-status">
+            <span>9:41</span>
+            <span className="aw-status-ic">
               <i />
               <i />
+              <i />
+              <b />
             </span>
           </div>
-          <div className="aw-m-photo">
-            <Image src="/images/approche/plat.webp" alt="" width={628} height={572} sizes="20vw" className="h-full w-full object-cover" />
+          <div className="aw-m-page">
+            <Image src={RIAD_M.src} alt="" width={RIAD_M.width} height={RIAD_M.height} unoptimized className="aw-shot" />
           </div>
-          <div data-w-m className="aw-m-copy">
-            <span className="aw-kicker">{d.kicker}</span>
-            <span className="aw-h1">
-              <span>{d.headline[0]}</span>
-              <em>{d.headline[1]}</em>
-            </span>
-            <span className="aw-cta">{d.cta}</span>
-          </div>
+          <span className="aw-home" />
         </div>
       </div>
     </div>
   )
 }
 
-/* ── 02 — From a search to a request ──────────────────────────────────────── */
+/* ── 02 — From a search to a request (Horma Group) ───────────────────────── */
+
+/** The five fields of the capture's quote form (inner boxes, capture px). */
+const FIELDS: [number, number][] = [
+  [3162, 24],
+  [3213, 24],
+  [3265, 24],
+  [3316, 24],
+  [3370, 70],
+]
 
 export function SeoDemo({ c }: { c: A['seo'] }) {
   const d = c.demo
+  const ours = d.results[1]
   return (
-    <div data-ap-demo className={`as ${demoSerif.variable}`}>
+    <div data-ap-demo className="as">
       <div className="as-browser">
         <div className="ap-bar">
           <Dots />
           <span className="ap-url as-urls">
             <Lock />
             <span className="as-url-stack">
-              <span data-s-url-search>{d.search.toLowerCase()}?q=traiteur+casablanca</span>
-              <span data-s-url-site>{d.results[1].url.split(' ›')[0]}</span>
+              <span data-s-url-search>
+                {d.search.toLowerCase()}?q={d.query.toLowerCase().replace(/ /g, '+')}
+              </span>
+              <span data-s-url-site>{ours.url.split(' ›')[0]}</span>
             </span>
           </span>
         </div>
@@ -222,50 +196,24 @@ export function SeoDemo({ c }: { c: A['seo'] }) {
               ))}
             </ul>
           </div>
-          {/* 03 — the site; 04 — the request */}
+          {/* 03 — the site: the visitor follows « Demander un devis »; 04 — the form is sent */}
           <div data-s-site className="as-site-page">
             <div data-s-scroll className="as-scroll">
-              <div className="as-nav">
-                <span className="aw-brand">Maison Safran</span>
-                <span className="as-links" data-seo-link="">
-                  <span>Menus</span>
-                  <span data-s-link className="as-link">
-                    Mariages
-                    <Cursor data-s-cur2="" />
-                  </span>
-                  <span>Entreprises</span>
-                  <span>Contact</span>
+              <Image src={HORMA.src} alt="" width={HORMA.width} height={HORMA.height} unoptimized className="aw-shot" />
+              <span data-seo-link="" className="as-mark" style={at(HORMA, 188, 31, 206, 28)} />
+              <span data-s-link className="ap-press is-pill" style={at(HORMA, 641, 31, 116, 28)} />
+              <Cursor data-s-cur2="" style={at(HORMA, 700, 47)} />
+              {FIELDS.map(([y, h], i) => (
+                <span key={y} data-s-value className={`as-value ${i === 4 ? 'is-area' : ''}`} style={at(HORMA, 420, y, 314, h)}>
+                  {d.form.values[i]}
                 </span>
-              </div>
-              <div className="as-hero">
-                <Image src="/images/approche/plat.webp" alt="" width={628} height={572} sizes="(min-width: 1024px) 40vw, 90vw" className="as-hero-img" />
-                <span className="as-hero-copy">
-                  <span className="as-hero-k">Traiteur · Casablanca</span>
-                  <span className="as-hero-h">
-                    Mariages &amp; <em>réceptions</em>
-                  </span>
-                </span>
-              </div>
-              <div data-s-form className="as-form">
-                <span className="as-form-title">{d.form.title}</span>
-                <span className="as-fields">
-                  {d.form.fields.map(([k, v]) => (
-                    <span key={k} className="as-field">
-                      <span className="as-label">{k}</span>
-                      <span className="as-input">
-                        <span data-s-value>{v}</span>
-                      </span>
-                    </span>
-                  ))}
-                </span>
-                <span data-s-submit className="as-submit">
-                  <span data-s-submit-label>{d.form.submit}</span>
-                  <span data-s-sent className="as-sent">
-                    <Check />
-                  </span>
-                  <Cursor data-s-cur3="" />
-                </span>
-              </div>
+              ))}
+              <span data-s-submit className="ap-press is-pill" style={at(HORMA, 417, 3470, 138, 32)} />
+              <span data-s-sent className="as-sent" style={at(HORMA, 417, 3470, 138, 32)}>
+                <Check />
+                {d.form.sent}
+              </span>
+              <Cursor data-s-cur3="" style={at(HORMA, 500, 3490)} />
             </div>
           </div>
         </div>

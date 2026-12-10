@@ -11,6 +11,12 @@ Captures: desktop 16:10 (e.g. 1600x1000 or 2880x1800), mobile ~9:19.5 (e.g.
 1170x2532). Output: public/images/realisations/<id>-laptop.webp (1440x905) and
 <id>-phone.webp (675x1483), trimmed exactly like the originals.
 Requires Pillow + numpy. Templates: the two supplied La Maison des Amis PNGs.
+
+  python scripts/device-mockup.py --island
+writes public/images/realisations/phone-island.png: the phone's Dynamic Island alone on a transparent
+canvas (same size and trim as the phone renders), laid over the live scrolling screen in the carousel.
+The screen geometry used by the carousel (components/work/LiveDevice.tsx) is LAPTOP / PHONE below, minus
+the trim offset, divided by the trimmed size: keep both in sync if the templates change.
 """
 import argparse
 import os
@@ -90,13 +96,33 @@ def place(template, capture, spec):
     return out
 
 
+def island_layer():
+    tpl = Image.open(os.path.join(TEMPLATES, PHONE['file'])).convert('RGBA')
+    x0, y0, x1, y1 = PHONE['island']
+    t = np.asarray(tpl.crop((x0, y0, x1, y1)).convert('RGB')).astype(int)
+    lum = (t[..., 0] * 299 + t[..., 1] * 587 + t[..., 2] * 114) / 1000
+    pill = Image.fromarray(((lum < 9) * 255).astype('uint8'), 'L').filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    layer = Image.new('RGBA', tpl.size, (0, 0, 0, 0))
+    layer.paste(tpl.crop((x0, y0, x1, y1)), (x0, y0), pill)
+    x, y, w, h = PHONE['trim']
+    layer = layer.crop((x, y, x + w, y + h))
+    dest = os.path.join(OUT, 'phone-island.png')
+    layer.save(dest, optimize=True)
+    print(dest, layer.size, os.path.getsize(dest))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('id')
-    ap.add_argument('--desktop', required=True)
+    ap.add_argument('id', nargs='?')
+    ap.add_argument('--desktop')
     ap.add_argument('--mobile')
+    ap.add_argument('--island', action='store_true')
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
+    if a.island:
+        return island_layer()
+    if not a.id or not a.desktop:
+        ap.error('id and --desktop are required')
     jobs = [(LAPTOP, a.desktop, 'laptop')] + ([(PHONE, a.mobile, 'phone')] if a.mobile else [])
     for spec, cap_path, name in jobs:
         tpl = Image.open(os.path.join(TEMPLATES, spec['file'])).convert('RGBA')

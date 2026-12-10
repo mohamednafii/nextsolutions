@@ -9,7 +9,7 @@ import { INTROS, INTRO_TARGETS } from './expertises/motion'
 type X = Dictionary['home']['expertises']
 
 const VISUALS: Record<string, (x: X) => ReactNode> = {
-  web: (x) => <WebVisual w={x.web} />,
+  web: () => <WebVisual />,
   flow: (x) => <FlowVisual f={x.flow} />,
   saas: (x) => <SaasVisual s={x.saas} />,
 }

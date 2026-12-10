@@ -28,7 +28,12 @@ function seq(tl: gsap.core.Timeline, stages: ((t: number) => number)[], hold = 1
   return tl
 }
 
-/* 01 — brief → wireframe → designed site → working site → mobile */
+/** A press on a button: the ring appears, then widens and fades. */
+function press(tl: gsap.core.Timeline, el: HTMLElement | null, t: number) {
+  tl.to(el, { autoAlpha: 1, scale: 1, duration: 0.2, ease: 'power2.out' }, t).to(el, { autoAlpha: 0, scale: 1.35, duration: 0.5, ease: 'power2.out' }, t + 0.25)
+}
+
+/* 01 — brief → wireframe → designed site → working site → mobile (Riad Les Palmiers) */
 const web: Story = (root) => {
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.inOut', duration: 0.8 } })
   const browser = one(root, '[data-w-browser]')
@@ -37,14 +42,12 @@ const web: Story = (root) => {
   const wire = one(root, '[data-w-wire]')
   const paths = all(root, '[data-w-wire] path')
   const site = one(root, '[data-w-site]')
+  const shot = one(root, '[data-w-shot]')
   const scroll = one(root, '[data-w-scroll]')
-  const hs = all(root, '[data-w-h]')
-  const cards = all(root, '[data-w-card]')
   const cursor = one(root, '[data-w-cursor]')
-  const cta = one(root, '[data-w-cta]')
+  const ring = one(root, '[data-w-press]')
   const load = one(root, '[data-w-load]')
   const phone = one(root, '[data-w-phone]')
-  const mcopy = one(root, '[data-w-m]')
 
   tl.set(browser, { x: 0, y: 0, xPercent: 0, yPercent: 0, scale: 1, transformOrigin: '0% 0%' }, 0)
     .set(brief, { autoAlpha: 0, y: 16, scale: 1 }, 0)
@@ -52,11 +55,12 @@ const web: Story = (root) => {
     .set(wire, { autoAlpha: 1 }, 0)
     .set(paths, { strokeDashoffset: 1 }, 0)
     .set(site, { clipPath: 'inset(0% 100% 0% 0%)' }, 0)
+    .set(shot, { scale: 1.05, transformOrigin: '50% 0%' }, 0)
     .set(scroll, { y: 0, yPercent: 0 }, 0)
-    .set(cursor, { autoAlpha: 0, xPercent: 900, yPercent: 520 }, 0)
+    .set(cursor, { autoAlpha: 0, xPercent: -700, yPercent: 480 }, 0)
+    .set(ring, { autoAlpha: 0, scale: 0.7 }, 0)
     .set(load, { scaleX: 0, autoAlpha: 1 }, 0)
     .set(phone, { autoAlpha: 0, xPercent: 26 }, 0)
-    .set(mcopy, { autoAlpha: 0, y: 12 }, 0)
 
   return seq(tl, [
     // 01 Comprendre — the brief, line by line
@@ -64,7 +68,7 @@ const web: Story = (root) => {
       tl.to(brief, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out' }, t).to(rows, { autoAlpha: 1, y: 0, duration: 0.45, stagger: 0.24, ease: 'power2.out' }, t + 0.35)
       return 1.6
     },
-    // 02 Structurer — the brief becomes a wireframe
+    // 02 Structurer — the brief becomes the wireframe of the first screen
     (t) => {
       tl.to(brief, { autoAlpha: 0, scale: 0.97, duration: 0.45, ease: 'power2.in' }, t).to(paths, { strokeDashoffset: 0, duration: 0.9, stagger: 0.1, ease: 'power2.inOut' }, t + 0.25)
       return 1.75
@@ -72,37 +76,31 @@ const web: Story = (root) => {
     // 03 Concevoir — the design is laid over the structure
     (t) => {
       tl.to(site, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1 }, t)
+        .to(shot, { scale: 1, duration: 1.6, ease: 'power2.out' }, t)
         .to(wire, { autoAlpha: 0, duration: 0.4, ease: 'none' }, t + 0.9)
-        .set(hs, { yPercent: 60, autoAlpha: 0 }, t)
-        .to(hs, { yPercent: 0, autoAlpha: 1, duration: 0.7, stagger: 0.08, ease: 'power3.out' }, t + 0.55)
       return 1.6
     },
-    // 04 Développer — it loads, it reacts, it scrolls
+    // 04 Développer — it loads, the booking search answers, the page scrolls
     (t) => {
       tl.to(load, { scaleX: 1, duration: 0.8, ease: 'power2.out' }, t)
         .to(load, { autoAlpha: 0, duration: 0.25, ease: 'none' }, t + 0.8)
         .to(cursor, { autoAlpha: 1, duration: 0.2, ease: 'none' }, t + 0.3)
         .to(cursor, { xPercent: 0, yPercent: 0, duration: 0.8, ease: 'power2.inOut' }, t + 0.3)
-        .to(cta, { backgroundColor: '#c8a46a', duration: 0.25, ease: 'none' }, t + 1.05)
-        .to(cta, { scale: 0.96, duration: 0.12, yoyo: true, repeat: 1, ease: 'power1.inOut' }, t + 1.3)
-        .to(cursor, { autoAlpha: 0, duration: 0.2, ease: 'none' }, t + 1.7)
-        .to(scroll, { yPercent: -16, duration: 0.9 }, t + 1.75)
-        .to(cards, { y: -4, duration: 0.3, stagger: 0.1, yoyo: true, repeat: 1, ease: 'power1.inOut' }, t + 2.2)
-      return 3
+      press(tl, ring, t + 1.15)
+      tl.to(cursor, { autoAlpha: 0, duration: 0.2, ease: 'none' }, t + 1.7).to(scroll, { yPercent: -12.6, duration: 1.1 }, t + 1.8)
+      return 3.1
     },
     // 05 Adapter au mobile — the browser steps back, the phone comes in
     (t) => {
       tl.to(scroll, { yPercent: 0, duration: 0.7 }, t)
-        .to(cta, { backgroundColor: '#f4efe6', duration: 0.3, ease: 'none' }, t)
-        .to(browser, { scale: 0.76, yPercent: 6, duration: 1.05 }, t + 0.2)
+        .to(browser, { scale: 0.8, yPercent: 11, duration: 1.05 }, t + 0.2)
         .to(phone, { autoAlpha: 1, xPercent: 0, duration: 1, ease: 'power3.out' }, t + 0.55)
-        .to(mcopy, { autoAlpha: 1, y: 0, duration: 0.6, ease: 'power3.out' }, t + 1.05)
-      return 1.7
+      return 1.6
     },
   ])
 }
 
-/* 02 — search → result → site → request */
+/* 02 — search → result → site → request (Horma Group) */
 const seo: Story = (root) => {
   const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.inOut', duration: 0.8 } })
   const chars = all(root, '[data-s-char]')
@@ -114,7 +112,6 @@ const seo: Story = (root) => {
   const link = one(root, '[data-s-link]')
   const values = all(root, '[data-s-value]')
   const submit = one(root, '[data-s-submit]')
-  const label = one(root, '[data-s-submit-label]')
   const sent = one(root, '[data-s-sent]')
   const toast = one(root, '[data-s-toast]')
   const urlSearch = one(root, '[data-s-url-search]')
@@ -128,10 +125,9 @@ const seo: Story = (root) => {
     .set(hl, { autoAlpha: 0 }, 0)
     .set(site, { clipPath: 'inset(100% 0% 0% 0%)' }, 0)
     .set(scroll, { y: 0, yPercent: 0 }, 0)
-    .set(link, { color: 'rgba(244,239,230,0.75)' }, 0)
+    .set([link, submit], { autoAlpha: 0, scale: 0.7 }, 0)
     .set(values, { autoAlpha: 0 }, 0)
-    .set(label, { autoAlpha: 1 }, 0)
-    .set(sent, { autoAlpha: 0, scale: 0.5 }, 0)
+    .set(sent, { autoAlpha: 0, scale: 0.85 }, 0)
     .set(toast, { autoAlpha: 0, y: 24 }, 0)
     .set(urlSearch, { autoAlpha: 1 }, 0)
     .set(urlSite, { autoAlpha: 0 }, 0)
@@ -152,7 +148,7 @@ const seo: Story = (root) => {
         .to(title, { scale: 0.98, duration: 0.12, yoyo: true, repeat: 1, ease: 'power1.inOut', transformOrigin: '0% 50%' }, t + 1.45)
       return 1.8
     },
-    // Visite — the site opens, the visitor follows an internal link to the request form
+    // Visite — the site opens, the visitor follows the internal link « Demander un devis »
     (t) => {
       tl.to(cur1, { autoAlpha: 0, duration: 0.2, ease: 'none' }, t)
         .to(site, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1 }, t)
@@ -160,22 +156,21 @@ const seo: Story = (root) => {
         .to(urlSite, { autoAlpha: 1, duration: 0.3, ease: 'none' }, t + 0.45)
         .to(cur2, { autoAlpha: 1, duration: 0.2, ease: 'none' }, t + 1)
         .to(cur2, { xPercent: 0, yPercent: 0, duration: 0.75, ease: 'power2.inOut' }, t + 1)
-        .to(link, { color: '#c8a46a', duration: 0.2, ease: 'none' }, t + 1.7)
-        .to(cur2, { autoAlpha: 0, duration: 0.2, ease: 'none' }, t + 2)
-        .to(scroll, { yPercent: -22, duration: 0.9 }, t + 2)
-      return 2.9
+        .to(link, { autoAlpha: 1, scale: 1, duration: 0.25, ease: 'power2.out' }, t + 1.75)
+      return 2.2
     },
-    // Demande — the form is filled and sent; the business receives it
+    // Demande — the page goes to the form, it is filled and sent; the business receives it
     (t) => {
-      tl.to(values, { autoAlpha: 1, duration: 0.3, stagger: 0.35, ease: 'none' }, t)
-        .to(cur3, { autoAlpha: 1, duration: 0.2, ease: 'none' }, t + 0.8)
-        .to(cur3, { xPercent: 0, yPercent: 0, duration: 0.7, ease: 'power2.inOut' }, t + 0.8)
-        .to(submit, { scale: 0.96, duration: 0.12, yoyo: true, repeat: 1, ease: 'power1.inOut' }, t + 1.55)
-        .to(label, { autoAlpha: 0, duration: 0.2, ease: 'none' }, t + 1.75)
-        .to(sent, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2)' }, t + 1.8)
-        .to(cur3, { autoAlpha: 0, duration: 0.2, ease: 'none' }, t + 1.9)
-        .to(toast, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out' }, t + 2.15)
-      return 2.9
+      tl.to([link, cur2], { autoAlpha: 0, duration: 0.25, ease: 'none' }, t)
+        .to(scroll, { yPercent: -80.4, duration: 1.4, ease: 'power2.inOut' }, t + 0.1)
+        .to(values, { autoAlpha: 1, duration: 0.3, stagger: 0.3, ease: 'none' }, t + 1.5)
+        .to(cur3, { autoAlpha: 1, duration: 0.2, ease: 'none' }, t + 2.6)
+        .to(cur3, { xPercent: 0, yPercent: 0, duration: 0.7, ease: 'power2.inOut' }, t + 2.6)
+      press(tl, submit, t + 3.35)
+      tl.to(sent, { autoAlpha: 1, scale: 1, duration: 0.45, ease: 'back.out(2)' }, t + 3.45)
+        .to(cur3, { autoAlpha: 0, duration: 0.2, ease: 'none' }, t + 3.7)
+        .to(toast, { autoAlpha: 1, y: 0, duration: 0.7, ease: 'power3.out' }, t + 3.95)
+      return 4.7
     },
   ])
 }

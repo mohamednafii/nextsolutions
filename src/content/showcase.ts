@@ -10,6 +10,13 @@ import type { Locale } from '@/lib/i18n'
  *   python scripts/device-mockup.py <id> --desktop desktop.png [--mobile mobile.png]
  * which writes public/images/realisations/<id>-laptop.webp / -phone.webp.
  *
+ * The live screens: `site` holds full-page captures of the same site (desktop
+ * 829 px / mobile 440 px wide), rebuilt from its presentation videos with
+ *   python scripts/video-fullpage.py <video> <out.png> <screen box…>
+ * On hover the page scrolls on the laptop and phone screens; a click opens the
+ * flat showcase (the same pages, no 3D). Render the device images from the top
+ * of those captures (desktop 829×518, mobile 440×952) so the two always match.
+ *
  * RULES
  *  - Only `published` projects with a laptop render are shown.
  *  - `href` is a real route of this site or a real external URL — never a placeholder.
@@ -18,6 +25,7 @@ import type { Locale } from '@/lib/i18n'
 type L10n = Record<Locale, string>
 
 export type DeviceShot = { src: string; width: number; height: number }
+export type Shot = DeviceShot
 
 export type ShowcaseProject = {
   id: string
@@ -31,30 +39,78 @@ export type ShowcaseProject = {
   laptop: DeviceShot | null
   /** Omit when the project has no mobile version (the laptop is then centred alone). */
   phone?: DeviceShot | null
+  /** Full-page captures: scroll on the device screens (hover) and in the project showcase (click). */
+  site?: { desktop: Shot; mobile?: Shot }
 }
 
 const laptop = (id: string): DeviceShot => ({ src: `/images/realisations/${id}-laptop.webp`, width: 1440, height: 905 })
 const phone = (id: string): DeviceShot => ({ src: `/images/realisations/${id}-phone.webp`, width: 675, height: 1483 })
+const page = (id: string, view: 'desktop' | 'mobile', height: number): Shot => ({
+  src: `/images/realisations/${id}-${view}.webp`,
+  width: view === 'desktop' ? 829 : 440,
+  height,
+})
 
 export const projects: ShowcaseProject[] = [
-  // Client work supplied on 2026-11-22. Renders from captures of the live sites
-  // (hormagroup.com, zaynaatlas.com) and of the Dima Style design (Claude Design
-  // project; no public URL yet, so it links to the Réalisations page).
+  // Supplied on 2026-12-03 as presentation videos (desktop + mobile each); captures and renders rebuilt from them.
+  // No public URL known yet: shown without a link (a click opens the showcase).
+  {
+    id: 'atlas-estates',
+    published: true,
+    name: 'Atlas Estates',
+    category: { fr: 'Immobilier · Plateforme web', en: 'Real estate · Web platform' },
+    laptop: laptop('atlas-estates'),
+    phone: phone('atlas-estates'),
+    site: { desktop: page('atlas-estates', 'desktop', 2402), mobile: page('atlas-estates', 'mobile', 6532) },
+  },
+  {
+    id: 'zappstore',
+    published: true,
+    name: 'ZappStore',
+    category: { fr: 'E-commerce · Boutique en ligne', en: 'E-commerce · Online store' },
+    laptop: laptop('zappstore'),
+    phone: phone('zappstore'),
+    site: { desktop: page('zappstore', 'desktop', 3641), mobile: page('zappstore', 'mobile', 8034) },
+  },
+  {
+    id: 'riad-les-palmiers',
+    published: true,
+    name: 'Riad Les Palmiers',
+    category: { fr: 'Hôtellerie · Site de réservation', en: 'Hospitality · Booking website' },
+    laptop: laptop('riad-les-palmiers'),
+    phone: phone('riad-les-palmiers'),
+    site: { desktop: page('riad-les-palmiers', 'desktop', 4430), mobile: page('riad-les-palmiers', 'mobile', 12533) },
+  },
+  // Live client sites added on 2026-12-09: full-page captures of the public sites (desktop 1440 px, mobile 390 px,
+  // floating widgets hidden, the Google map pasted back in), renders from the top of the same captures.
+  // The showcase links to the real site (« Visiter le site »).
   {
     id: 'horma-group',
     published: true,
     name: 'Horma Group',
     category: { fr: 'Import-export · Site institutionnel', en: 'Import & export · Corporate website' },
     href: 'https://hormagroup.com',
-    // v4 (2026-11-22): portfolio render of the hero, at the client's request: floating assistant badge hidden,
-    // larger type, the four service points left out (kicker, headline, one-sentence explanation, calls to action;
-    // the live site still shows the list). New file name = fresh image cache.
-    laptop: laptop('horma-group-v4'),
-    phone: phone('horma-group-v4'),
+    // (Earlier v4 renders, 2026-11-22, kept on disk: horma-group-v4-laptop/-phone.webp.)
+    laptop: laptop('horma-group'),
+    phone: phone('horma-group'),
+    site: { desktop: page('horma-group', 'desktop', 3834), mobile: page('horma-group', 'mobile', 11296) },
   },
   {
-    id: 'zayna-atlas',
+    id: 'salon-matelas-abtal',
     published: true,
+    name: 'Abtal Maroc',
+    category: { fr: 'Matelas & salons · E-commerce', en: 'Mattresses & furniture · E-commerce' },
+    href: 'https://salonmatelasabtal.ma',
+    laptop: laptop('salon-matelas-abtal'),
+    phone: phone('salon-matelas-abtal'),
+    site: { desktop: page('salon-matelas-abtal', 'desktop', 2409), mobile: page('salon-matelas-abtal', 'mobile', 6582) },
+  },
+  // Replaced by the projects above at the client's request (2026-12-03).
+  // Client work supplied on 2026-11-22 (zaynaatlas.com live site; Dima Style is a Claude
+  // Design project with no public URL yet).
+  {
+    id: 'zayna-atlas',
+    published: false,
     name: 'Zayna Atlas',
     category: { fr: 'Cosmétique naturelle · E-commerce', en: 'Natural cosmetics · E-commerce' },
     href: 'https://zaynaatlas.com',
@@ -63,7 +119,7 @@ export const projects: ShowcaseProject[] = [
   },
   {
     id: 'dima-style',
-    published: true,
+    published: false,
     name: 'Dima Style',
     category: { fr: 'Mode · E-commerce', en: 'Fashion · E-commerce' },
     // No public URL yet: shown without a link.
