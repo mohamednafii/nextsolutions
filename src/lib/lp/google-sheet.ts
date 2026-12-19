@@ -14,7 +14,7 @@ import { createSign } from 'node:crypto'
  *
  * Columns (row 1 = headers, already in the sheet):
  *   A Reçue le · B Statut · C Nom · D Agence · E Ville · F Téléphone · G Email · H Langues · I Prix (MAD) ·
- *   J Paiement · K CGV acceptées · L Test · M–Q utm_* · R N° de commande · S Notes
+ *   J Paiement · K CGV acceptées · L Test · M–Q utm_* · R N° de commande · S Notes · T fbclid
  * Values are written RAW (never parsed): « =1+1 » stays text, « +212… » stays a phone number as text.
  * Writing is idempotent: an order id already present in column R is not appended a second time.
  */
@@ -85,6 +85,7 @@ export type OrderRow = {
   paymentMethod: string
   termsAccepted: boolean
   test: boolean
+  fbclid?: string
   utm: Partial<Record<'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_content' | 'utm_term', string>>
 }
 
@@ -112,6 +113,7 @@ export function toRow(o: OrderRow): (string | number)[] {
     cell(o.utm.utm_term, 200), //                                            Q
     cell(o.orderId, 64), //                                                  R N° de commande
     '', //                                                                   S Notes
+    cell(o.fbclid, 300), //                                                  T fbclid
   ]
 }
 
@@ -128,7 +130,7 @@ export async function appendOrder(cfg: SheetConfig, order: OrderRow): Promise<{ 
   const ids = ((await existing.json()) as { values?: string[][] }).values ?? []
   if (ids.some((r) => r[0] === order.orderId)) return { duplicate: true }
 
-  const res = await fetch(`${base}/${a1(cfg.tab, 'A:S')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+  const res = await fetch(`${base}/${a1(cfg.tab, 'A:T')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ majorDimension: 'ROWS', values: [toRow(order)] }),

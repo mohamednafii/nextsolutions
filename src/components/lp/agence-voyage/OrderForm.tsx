@@ -6,7 +6,7 @@ import { useForm, type FieldErrors } from 'react-hook-form'
 import { copy, legal } from '@/content/lp/agence-voyage'
 import { orderFieldOrder, orderSchema, type OrderField, type OrderInput, type OrderResponse } from '@/lib/lp/order'
 import { ArrowRight } from './icons'
-import { captureUtm, trackLeadOnce } from './tracking'
+import { captureUtm, metaContext, trackCustom, trackLeadOnce } from './tracking'
 import { lines } from './text'
 
 const o = copy.order
@@ -60,7 +60,10 @@ export function OrderForm() {
     if (first) document.getElementById(fieldId(first))?.focus()
   }
 
-  const onInvalid = (errs: FieldErrors<OrderInput>) => focusFirst(Object.keys(errs))
+  const onInvalid = (errs: FieldErrors<OrderInput>) => {
+    trackCustom('FormError', { kind: 'validation', fields: Object.keys(errs).join(',') })
+    focusFirst(Object.keys(errs))
+  }
 
   const onSubmit = async (data: OrderInput) => {
     if (sending.current) return
@@ -72,11 +75,12 @@ export function OrderForm() {
       const res = await fetch('/api/lp/agence-voyage/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...data, orderId: orderId.current, utm: captureUtm() }),
+        body: JSON.stringify({ ...data, orderId: orderId.current, utm: captureUtm(), ...metaContext() }),
       })
       const json = (await res.json().catch(() => null)) as OrderResponse | null
       if (res.ok && json?.ok) {
-        trackLeadOnce(json.orderId, { duplicate: json.duplicate, test: json.test })
+        // Lead ONLY now: the server confirmed the order was saved (never on click, error or retry).
+        trackLeadOnce(json.orderId, { duplicate: json.duplicate, lead: json.lead })
         setStatus('success')
         return
       }
@@ -90,8 +94,10 @@ export function OrderForm() {
       } else {
         setFailure('generic')
       }
+      trackCustom('FormError', { kind: json && !json.ok ? json.error : `http_${res.status}` })
       setStatus('error')
     } catch {
+      trackCustom('FormError', { kind: 'network' })
       setFailure('network')
       setStatus('error')
     } finally {

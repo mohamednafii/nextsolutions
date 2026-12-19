@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { copy } from '@/content/lp/agence-voyage'
 import { Plus } from './icons'
+import { trackCustom } from './tracking'
 
 /** Accordion: each question is a button (aria-expanded) controlling its answer region. All closed at first. */
 export function Faq() {
@@ -20,7 +21,10 @@ export function Faq() {
                 id={`${base}-q${i}`}
                 aria-expanded={isOpen}
                 aria-controls={`${base}-a${i}`}
-                onClick={() => setOpen(isOpen ? null : i)}
+                onClick={() => {
+                  if (!isOpen) trackCustom('FaqOpen', { index: i + 1 })
+                  setOpen(isOpen ? null : i)
+                }}
               >
                 <span>{q}</span>
                 <Plus className="lv-faq__icon" />

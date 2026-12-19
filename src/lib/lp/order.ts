@@ -48,6 +48,17 @@ export const orderRequestSchema = z.object({
   ...orderSchema.shape,
   orderId: z.string().check(z.regex(/^[A-Za-z0-9-]{16,64}$/, 'orderId')),
   utm: z.optional(z.partialRecord(z.enum(utmKeys), z.string().check(z.maxLength(200)))),
+  /** Meta click id from the landing URL (an ad-click identifier, not personal data). */
+  fbclid: z.optional(z.string().check(z.maxLength(300))),
+  /** Meta browser context. `consent` is the visitor's choice: without it nothing goes to Meta. */
+  meta: z.optional(
+    z.object({
+      consent: z.boolean(),
+      fbp: z.optional(z.string().check(z.maxLength(200))),
+      fbc: z.optional(z.string().check(z.maxLength(200))),
+      sourceUrl: z.optional(z.string().check(z.maxLength(500))),
+    }),
+  ),
 })
 
 export type OrderInput = z.input<typeof orderSchema>
@@ -55,6 +66,10 @@ export type OrderRequest = z.output<typeof orderRequestSchema>
 export type OrderField = 'name' | 'agency' | 'city' | 'phone' | 'email' | 'languages' | 'terms'
 export const orderFieldOrder: OrderField[] = ['name', 'agency', 'city', 'phone', 'email', 'languages', 'terms']
 
+/**
+ * `lead` tells the browser whether this order is a conversion to report to Meta: a NEW, real order
+ * (not a duplicate/retry, not a test — unless META_TEST_EVENT_CODE is set to verify the setup).
+ */
 export type OrderResponse =
-  | { ok: true; orderId: string; duplicate: boolean; test: boolean }
+  | { ok: true; orderId: string; duplicate: boolean; test: boolean; lead: boolean }
   | { ok: false; error: 'not_configured' | 'rate_limited' | 'validation' | 'upstream' | 'invalid_json'; fields?: string[] }

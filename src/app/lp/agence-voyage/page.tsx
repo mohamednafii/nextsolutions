@@ -11,6 +11,7 @@ import { OrderForm } from '@/components/lp/agence-voyage/OrderForm'
 import { Faq } from '@/components/lp/agence-voyage/Faq'
 import { StickyCta } from '@/components/lp/agence-voyage/StickyCta'
 import { Consent } from '@/components/lp/agence-voyage/Consent'
+import { MetaEvents } from '@/components/lp/agence-voyage/MetaEvents'
 import { Reveal } from '@/components/lp/agence-voyage/Reveal'
 import { ArrowRight, Check } from '@/components/lp/agence-voyage/icons'
 import { lines } from '@/components/lp/agence-voyage/text'
@@ -287,6 +288,7 @@ export default function AgenceVoyagePage() {
 
       <StickyCta />
       <Consent />
+      <MetaEvents />
     </>
   )
 }

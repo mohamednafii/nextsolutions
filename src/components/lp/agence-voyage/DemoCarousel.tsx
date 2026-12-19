@@ -5,6 +5,7 @@ import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent } 
 import { copy, type Demo } from '@/content/lp/agence-voyage'
 import { ArrowUpRight, Chevron } from './icons'
 import { DemoPreview } from './DemoPreview'
+import { trackCustom } from './tracking'
 import { lines } from './text'
 
 const items = copy.demos.items as readonly Demo[]
@@ -73,6 +74,7 @@ export function DemoCarousel() {
 
   const openDemo = (demo: Demo, el: HTMLElement) => {
     returnFocus.current = el
+    trackCustom('DemoOpen', { demo: demo.id })
     setPreview(demo)
   }
 

@@ -216,7 +216,7 @@ export const copy = {
   },
   sticky: { label: 'Commander · 2\u00A0500\u00A0DH' },
   consent: {
-    text: 'Avec votre accord, nous utilisons le pixel Meta pour mesurer l’efficacité de nos annonces. Aucune donnée de votre commande n’y est envoyée.',
+    text: 'Avec votre accord, nous utilisons le pixel Meta et son API de conversions pour mesurer l’efficacité de nos annonces. Si vous envoyez une commande, votre numéro de téléphone est transmis à Meta sous forme chiffrée (hachée), jamais en clair.',
     accept: 'Accepter',
     refuse: 'Refuser',
     more: 'En savoir plus',

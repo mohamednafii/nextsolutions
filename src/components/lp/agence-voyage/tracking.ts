@@ -1,21 +1,22 @@
 'use client'
 
 import { utmKeys, type UtmKey } from '@/lib/lp/order'
+import { META_CONTENT, META_PIXEL_ID } from '@/lib/lp/meta'
 
 /**
  * Attribution + consented Meta Pixel for /lp/agence-voyage.
  *
- * The main site has no analytics, consent or attribution layer yet, so this page carries the
- * smallest honest version of one:
- *  - UTM: only the five utm_* parameters are kept (sessionStorage), and sent with the order.
- *  - Meta Pixel: loaded ONLY if NEXT_PUBLIC_META_PIXEL_ID is set AND the visitor accepted it.
- *    Without the variable, nothing is loaded and no consent bar is shown.
- *  - Lead: one event per accepted NEW order (eventID = orderId, remembered in localStorage so a
- *    reload or a retry never sends it twice). Never on clicks, errors, duplicates or test orders.
- *    No Purchase: a bank transfer is not paid at this point. No personal data is sent.
+ *  - Attribution: the five utm_* parameters and the Meta click id (fbclid) are read from the URL, kept in
+ *    sessionStorage and sent with the order. Nothing personal is ever put in a URL, an event or a log.
+ *  - Meta Pixel (dataset 1754972118892485): loaded ONLY after the visitor accepted. Refused or undecided → no script, no cookie, no event.
+ *  - Standard events: PageView · ViewContent (once) · InitiateCheckout (once) · Lead (once per new saved order,
+ *    eventID = order id, same id on the server's Conversions API call) · Contact (WhatsApp / phone / e-mail link click).
+ *    Custom events (trackCustom, no personal data): see MetaEvents.tsx.
+ *  - Never Purchase: a bank transfer is not paid at this point. Never Lead on a click or an error.
  */
 
-export const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID?.replace(/\D/g, '') || ''
+export const PIXEL_ID = META_PIXEL_ID
+
 
 const UTM_STORE = 'ns-lp-utm'
 const CONSENT_STORE = 'ns-consent-ads'
@@ -90,13 +91,73 @@ export function loadPixel() {
   fbq('track', 'PageView')
 }
 
-/** One Lead per new, real, accepted order — and only with consent. Returns whether it fired. */
-export function trackLeadOnce(orderId: string, { duplicate, test }: { duplicate: boolean; test: boolean }): boolean {
-  if (!PIXEL_ID || duplicate || test || getConsent() !== 'granted') return false
+/** Standard Meta event, only with consent. Returns whether it was handed to the Pixel. */
+export function track(name: string, params?: Record<string, unknown>, options?: { eventID: string }): boolean {
+  if (typeof window === 'undefined' || getConsent() !== 'granted') return false
+  loadPixel()
+  if (!window.fbq) return false
+  if (options) window.fbq('track', name, params ?? {}, options)
+  else window.fbq('track', name, params ?? {})
+  return true
+}
+
+/** Custom event (no personal data in params), only with consent. */
+export function trackCustom(name: string, params?: Record<string, unknown>): boolean {
+  if (typeof window === 'undefined' || getConsent() !== 'granted') return false
+  loadPixel()
+  if (!window.fbq) return false
+  window.fbq('trackCustom', name, params ?? {})
+  return true
+}
+
+const sentOnce = new Set<string>()
+/** Fires once per page visit; only counts as sent if it really was (so a later consent can still send it). */
+export function trackOnce(key: string, fire: () => boolean): boolean {
+  if (sentOnce.has(key)) return false
+  if (!fire()) return false
+  sentOnce.add(key)
+  return true
+}
+
+/** One Lead per new, saved order (the server said `lead`). Same eventID as the Conversions API event. */
+export function trackLeadOnce(orderId: string, { duplicate, lead }: { duplicate: boolean; lead: boolean }): boolean {
+  if (duplicate || !lead || getConsent() !== 'granted') return false
   const sent = safe(() => JSON.parse(localStorage.getItem(LEAD_STORE) || '[]') as string[], [])
   if (sent.includes(orderId)) return false
-  loadPixel()
-  window.fbq?.('track', 'Lead', { content_name: 'Site agence de voyage', content_category: 'lp/agence-voyage' }, { eventID: orderId })
+  if (!track('Lead', { ...META_CONTENT }, { eventID: orderId })) return false
   safe(() => localStorage.setItem(LEAD_STORE, JSON.stringify([...sent.slice(-19), orderId])), undefined)
   return true
+}
+
+const FBCLID_STORE = 'ns-lp-fbclid'
+
+/** fbclid from the landing URL, kept for the visit with the time it was first seen (needed to build _fbc). */
+export function captureFbclid(): { fbclid?: string; ts?: number } {
+  return safe(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('fbclid')?.trim()
+    if (fromUrl && /^[A-Za-z0-9_-]{1,300}$/.test(fromUrl)) {
+      const stored = JSON.parse(sessionStorage.getItem(FBCLID_STORE) || 'null') as { id?: string } | null
+      if (stored?.id !== fromUrl) sessionStorage.setItem(FBCLID_STORE, JSON.stringify({ id: fromUrl, ts: Date.now() }))
+    }
+    const v = JSON.parse(sessionStorage.getItem(FBCLID_STORE) || 'null') as { id?: string; ts?: number } | null
+    return v?.id ? { fbclid: v.id, ts: v.ts } : {}
+  }, {})
+}
+
+const cookie = (name: string) =>
+  safe(() => document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1), undefined)
+
+/** What the server needs for the Conversions API (identifiers only, nothing personal). */
+export function metaContext() {
+  const { fbclid, ts } = captureFbclid()
+  const fbc = cookie('_fbc') || (fbclid ? `fb.1.${ts ?? Date.now()}.${fbclid}` : undefined)
+  return {
+    fbclid,
+    meta: {
+      consent: getConsent() === 'granted',
+      fbp: cookie('_fbp') || undefined,
+      fbc,
+      sourceUrl: `${window.location.origin}${window.location.pathname}`,
+    },
+  }
 }

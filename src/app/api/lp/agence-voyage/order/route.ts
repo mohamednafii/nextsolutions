@@ -1,6 +1,7 @@
-import { NextResponse, type NextRequest } from 'next/server'
+import { after, NextResponse, type NextRequest } from 'next/server'
 import { normalizePhone, orderRequestSchema, type OrderResponse } from '@/lib/lp/order'
 import { appendOrder, sheetConfig } from '@/lib/lp/google-sheet'
+import { sendLeadToMeta } from '@/lib/lp/meta-capi'
 
 /**
  * Orders from /lp/agence-voyage (2 500 DH, bank transfer). Same pattern as /api/lead: the order is
@@ -13,6 +14,7 @@ import { appendOrder, sheetConfig } from '@/lib/lp/google-sheet'
  *   At least one of the two destinations is required; when both are set, BOTH must accept the order.
  *   ORDER_WEBHOOK_SECRET  optional — sent as the X-Webhook-Secret header
  *   ORDER_TEST_MODE=1     optional — marks every order as a test (no ad conversion is tracked)
+ *   META_CAPI_ACCESS_TOKEN / META_TEST_EVENT_CODE  optional — Lead sent to the Meta Conversions API (lib/lp/meta-capi.ts)
  *
  * Success (200) ONLY when every configured destination accepted the order (the sheet: Google confirmed the row;
  * the webhook: it answered 2xx after persisting the order).
@@ -63,22 +65,24 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: 'validation', fields }, 422)
   }
 
-  const { company, orderId, utm, terms, ...order } = parsed.data
+  const { company, orderId, utm, terms, fbclid, meta, ...order } = parsed.data
   const test = process.env.NODE_ENV !== 'production' || process.env.ORDER_TEST_MODE === '1'
+  // Test orders are never reported as conversions — unless a Meta test event code is set (Test Events tab).
+  const reportable = !test || !!process.env.META_TEST_EVENT_CODE
 
   // Retries of an order this instance already delivered: same answer, no second delivery.
-  if (accepted.has(orderId)) return json({ ok: true, orderId, duplicate: true, test })
+  if (accepted.has(orderId)) return json({ ok: true, orderId, duplicate: true, test, lead: false })
   const pending = inFlight.get(orderId)
   if (pending) {
     return (await pending)
-      ? json({ ok: true, orderId, duplicate: true, test })
+      ? json({ ok: true, orderId, duplicate: true, test, lead: false })
       : json({ ok: false, error: 'upstream' }, 502)
   }
 
   if (rateLimited(ip)) return json({ ok: false, error: 'rate_limited' }, 429)
 
   // Honeypot filled → answer like a success without forwarding (bots get no signal), never tracked.
-  if (company) return json({ ok: true, orderId, duplicate: true, test: true })
+  if (company) return json({ ok: true, orderId, duplicate: true, test: true, lead: false })
 
   const endpoint = process.env.ORDER_WEBHOOK_URL
   const sheet = sheetConfig()
@@ -98,6 +102,7 @@ export async function POST(request: NextRequest) {
     phoneAsTyped: order.phone,
     termsAccepted: terms,
     utm: utm ?? {},
+    fbclid: fbclid ?? '',
     test,
     source: 'lp/agence-voyage',
     page: request.headers.get('referer') ?? null,
@@ -121,6 +126,7 @@ export async function POST(request: NextRequest) {
         termsAccepted: terms,
         test,
         utm: utm ?? {},
+        fbclid: fbclid ?? '',
       })
       return true
     } catch (err) {
@@ -174,5 +180,27 @@ export async function POST(request: NextRequest) {
 
   if (!ok) return json({ ok: false, error: 'upstream' }, 502)
   rememberAccepted(orderId)
-  return json({ ok: true, orderId, duplicate: false, test })
+
+  // Meta Conversions API: only for a saved order, only if the visitor accepted the Pixel, after the answer is sent.
+  // The browser Lead carries the same event_id (the order id), so Meta counts it once. A failure here is only logged.
+  if (reportable && meta?.consent) {
+    const send = () =>
+      sendLeadToMeta({
+        eventId: orderId,
+        phone: order.phone,
+        email: order.email,
+        fbp: meta.fbp,
+        fbc: meta.fbc,
+        fbclid,
+        sourceUrl: meta.sourceUrl ?? request.headers.get('referer')?.split(/[?#]/)[0],
+        ip,
+        userAgent: request.headers.get('user-agent') ?? undefined,
+      })
+    try {
+      after(send)
+    } catch {
+      void send()
+    }
+  }
+  return json({ ok: true, orderId, duplicate: false, test, lead: reportable })
 }
