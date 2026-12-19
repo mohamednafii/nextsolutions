@@ -1,0 +1,2626 @@
+/*
+ * /lp/agence-voyage — isolated styles (imported only by this page, under the app/lp root layout,
+ * so nothing here reaches the main site and globals.css never reaches this page).
+ * Mobile baseline = the client's 385 px mockup (references/00-mobile-full.png, 3× export).
+ */
+
+.lv-html {
+  --bg: #111921;
+  --bg-footer: #0c131a;
+  --panel: #19232e;
+  --panel-2: #1b2632;
+  --line: #2a343f;
+  --line-input: #2a343f;
+  --heading: #ffffff;
+  --body: #c9d2de;
+  --caption: #abb6c6;
+  --eyebrow: #b2bcc9;
+  --primary: #0054db;
+  --primary-hover: #0a4ec4;
+  --blue: #3d7bff;
+  --green: #2bc77a;
+  --danger: #ff8b8b;
+  --focus: #6e9bff;
+  --gutter: 24px;
+  --display: var(--font-manrope), 'Helvetica Neue', Arial, sans-serif;
+  --text: var(--font-dm-sans), 'Helvetica Neue', Arial, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--bg);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-html {
+    scroll-behavior: auto;
+  }
+}
+
+.lv-body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--body);
+  font-family: var(--text);
+  font-size: 16px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+.lv-body *,
+.lv-body *::before,
+.lv-body *::after {
+  box-sizing: border-box;
+}
+
+.lv-body :where(h1, h2, h3, p, ul, ol, figure, fieldset, legend) {
+  margin: 0;
+  padding: 0;
+}
+
+.lv-body :where(ul) {
+  list-style: none;
+}
+
+.lv-body :where(img, svg) {
+  display: block;
+  max-width: 100%;
+}
+
+.lv-body :where(button, input) {
+  font: inherit;
+  color: inherit;
+}
+
+.lv-body :where(a) {
+  color: inherit;
+}
+
+.lv-body :where(fieldset) {
+  border: 0;
+  min-width: 0;
+}
+
+.lv-body :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.lv-body [hidden] {
+  display: none !important;
+}
+
+.lv-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lv-skip {
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--bg);
+  font-family: var(--display);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.lv-skip:focus {
+  transform: none;
+}
+
+.lv-main {
+  outline: none;
+}
+
+.lv-main section[id] {
+  scroll-margin-top: 8px;
+}
+
+.lv-wrap {
+  width: 100%;
+  max-width: calc(1160px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.lv-center {
+  text-align: center;
+}
+
+.lv-blue {
+  color: var(--blue);
+}
+
+.lv-green {
+  color: var(--green);
+}
+
+.lv-strong {
+  font-weight: 600;
+}
+
+.lv-nowrap {
+  white-space: nowrap;
+}
+
+/* Designed line breaks of the 385 px mockup (see components/lp/agence-voyage/text.tsx). */
+.lv-br {
+  display: none;
+}
+
+@media (min-width: 375px) and (max-width: 767px) {
+  .lv-br {
+    display: inline;
+  }
+}
+
+/* ───────────── Header ─────────────
+   The main site's header (components/layout/Header.tsx, dark "on Ink" state) in this page's scoped CSS:
+   72 px bar (84 px from 1280), 1600 px shell, compact logo 24/28 px tall, Manrope 600 15 px links with the
+   drawn underline, progress arrow + white CTA (48 px, 6 px radius) on the right, links inline from 1280 px.
+   Sticky (keeps its place in the flow), hides on scroll down, returns on scroll up. No borders. */
+
+.lv-header {
+  --hh: 72px;
+  --hg: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: #0b1926;
+  transition: transform 300ms var(--ease);
+}
+
+.lv-header[data-hidden] {
+  transform: translateY(-100%);
+}
+
+.lv-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1920px;
+  height: var(--hh);
+  margin-inline: auto;
+  padding-inline: var(--hg);
+}
+
+.lv-header__logo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  border-radius: 4px;
+}
+
+.lv-header__logo-svg {
+  display: block;
+  width: auto;
+  height: 24px;
+}
+
+.lv-header__inline {
+  display: none;
+}
+
+.lv-header__inline ul {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  white-space: nowrap;
+}
+
+.lv-header__inline a {
+  color: #fff;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* the site's link-draw: an underline drawn left → right */
+.lv-draw {
+  padding-bottom: 2px;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 300ms var(--ease);
+}
+
+.lv-header__inline a:hover .lv-draw,
+.lv-header__inline a:focus-visible .lv-draw {
+  background-size: 100% 1px;
+}
+
+.lv-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.lv-header__progress {
+  display: none;
+  width: 16px;
+  height: 16px;
+}
+
+.lv-header__cta {
+  display: none;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f1418;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 180ms var(--ease);
+}
+
+.lv-header__cta:hover,
+.lv-header__cta:focus-visible {
+  background: #f4f6f9;
+}
+
+.lv-header__cta-arrow {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  transition: transform 180ms var(--ease);
+}
+
+.lv-header__cta:hover .lv-header__cta-arrow,
+.lv-header__cta:focus-visible .lv-header__cta-arrow {
+  transform: translate(4px, -4px);
+}
+
+.lv-header__toggle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.lv-burger {
+  position: relative;
+  display: block;
+  width: 24px;
+  height: 12px;
+}
+
+.lv-burger span {
+  position: absolute;
+  left: 0;
+  width: 24px;
+  height: 2px;
+  background: #fff;
+  transition: transform 300ms var(--ease);
+}
+
+.lv-burger span:nth-child(1) {
+  top: 0;
+}
+
+.lv-burger span:nth-child(2) {
+  bottom: 0;
+}
+
+.lv-burger[data-open] span:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+
+.lv-burger[data-open] span:nth-child(2) {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+/* Full-screen menu under the bar (the site's mobile menu, on this page's dark ground) */
+.lv-menu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--hh);
+  bottom: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #0b1926;
+}
+
+.lv-menu[hidden] {
+  display: none;
+}
+
+.lv-menu__nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding: 24px var(--hg) 40px;
+}
+
+.lv-menu a:not(.lv-header__cta) {
+  display: block;
+  padding: 10px 0;
+  color: #fff;
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.lv-menu__cta {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: auto;
+}
+
+.lv-menu__nav ul {
+  margin-bottom: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-header,
+  .lv-burger span,
+  .lv-draw {
+    transition: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .lv-header__cta {
+    display: inline-flex;
+  }
+
+  .lv-header__actions {
+    gap: 24px;
+  }
+}
+
+@media (min-width: 768px) {
+  .lv-header {
+    --hg: 40px;
+  }
+
+  .lv-header__logo-svg {
+    height: 28px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .lv-header {
+    --hh: 84px;
+    /* on this page the bar shares the hero's frame: the logo lines up with the headline (52 reference px) */
+    --hg: calc(min(100vw, 1920px) / 1671 * 52);
+  }
+
+  .lv-header__inline,
+  .lv-header__progress {
+    display: block;
+  }
+
+  .lv-header__toggle,
+  .lv-menu {
+    display: none !important;
+  }
+}
+
+/* ───────────── Type ───────────── */
+
+.lv-eyebrow {
+  color: var(--eyebrow);
+  font-family: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.lv-h2 {
+  margin-top: 14px;
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 34px;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.lv-intro {
+  margin-top: 16px;
+  color: var(--body);
+  font-size: 15px;
+  line-height: 23px;
+  text-wrap: balance;
+}
+
+/* ───────────── Buttons ───────────── */
+
+.lv-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  height: 54px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 200ms var(--ease), transform 200ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lv-btn:hover {
+  background: var(--primary-hover);
+}
+
+.lv-btn:active {
+  transform: scale(0.99);
+}
+
+.lv-btn:focus-visible {
+  outline-offset: 3px;
+}
+
+.lv-btn[disabled] {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.lv-btn__icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  transition: transform 200ms var(--ease);
+}
+
+.lv-btn:hover .lv-btn__icon {
+  transform: translateX(3px);
+}
+
+/* ───────────── Hero ─────────────
+   Reference: « Hiba présente un site flottant à Essaouira.png » (1671 × 941, header 86 px, hero 855 px).
+   ≥1024 px reproduces it in reference pixels: --k = one reference pixel (frame capped at 1920 px).
+   The visual (Hiba + open hand + floating site) is one RGBA asset whose background was turned to transparency
+   against #0b1926, so it melts into the hero; the booking notification above it is real HTML. */
+
+.lv-hero {
+  position: relative;
+  overflow-x: clip;
+  /* the reference's background; it eases into the page colour under the hero's last pixels */
+  background: linear-gradient(to bottom, #0b1926 0, #0b1926 calc(100% - 72px), var(--bg) 100%);
+}
+
+.lv-hero__inner {
+  padding: 26px var(--gutter) 0;
+}
+
+.lv-h1 {
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: clamp(28px, 9.25vw, 40px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.lv-mark {
+  position: relative;
+  display: inline-block;
+}
+
+.lv-mark__line {
+  /* reference: from just left of the G to the end of the e, low on the left, highest at ~60 %, over the g's tail.
+     An absolutely positioned SVG keeps its intrinsic width unless it is given one. */
+  position: absolute;
+  left: -0.03em;
+  top: calc(100% - 0.19em); /* = the baseline (Manrope at line-height ≈ 1.12, measured) */
+  width: calc(100% + 0.03em);
+  max-width: none;
+  height: 0.36em;
+  overflow: visible;
+  color: #2f7bff;
+  pointer-events: none;
+}
+
+.lv-mark__line path {
+  stroke-width: max(2px, 0.062em);
+}
+
+.lv-hero__lead {
+  max-width: 34em;
+  margin-top: 16px;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.lv-hero__lead .lv-blue,
+.lv-hero__lead .lv-green {
+  font-weight: 700;
+}
+
+.lv-hero__lead .lv-blue {
+  color: #2f7bff;
+}
+
+.lv-hero__cta {
+  margin-top: 22px;
+}
+
+.lv-hero .lv-btn {
+  height: 56px;
+  border-radius: 12px;
+  background: #0054ff;
+  font-size: 17px;
+  font-weight: 800;
+  transition:
+    background-color 200ms var(--ease),
+    box-shadow 200ms var(--ease),
+    transform 200ms var(--ease);
+}
+
+.lv-hero .lv-btn:hover {
+  background: #1c64ff;
+  box-shadow: 0 10px 26px -12px rgb(0 84 255 / 0.75);
+  transform: translateY(-1px);
+}
+
+.lv-hero .lv-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Phones: Hiba and the site under the CTA, slightly larger than the screen (her far shoulder is cropped,
+   never her face) so the site stays readable; the visual's own transparent left margin is cropped. */
+.lv-hero__visual {
+  position: relative;
+  /* the asset is 1231 px wide; its first 96 px are glow fading out, cropped here */
+  width: 119.3vw;
+  max-width: none;
+  margin: 10px 0 0 calc(-1 * var(--gutter) - 9.3vw);
+  container-type: inline-size;
+}
+
+.lv-hero__visual img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Hiba's body dissolves into the page instead of ending on a hard line where the next section begins */
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
+}
+
+/* Booking notification, laid out in the visual's own pixels (--u = one pixel of the 1231 px-wide extraction).
+   Its bottom-left stays where the reference draws it; on phones it is kept legible (≥ 10.5 px) and grows upward. */
+.lv-notif {
+  --u: calc(100cqw / 1231);
+  position: absolute;
+  left: calc(var(--u) * 124);
+  bottom: calc(var(--u) * 722);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 13.7em;
+  height: 3.67em;
+  padding: 0 0 0.22em 0.92em;
+  border-radius: 0.74em;
+  background: #fff;
+  box-shadow: 0 0.6em 1.6em -0.5em rgb(0 0 0 / 0.5);
+  color: #10151c;
+  font-family: var(--text);
+  font-size: max(calc(var(--u) * 21), 10.5px);
+  line-height: 1.22;
+  white-space: nowrap;
+  transform-origin: 2.95em calc(100% + 1.1em);
+  animation: lv-notif-in 560ms var(--ease) 650ms both;
+}
+
+.lv-notif::after {
+  content: '';
+  position: absolute;
+  left: 2.12em;
+  top: calc(100% - 1px);
+  width: 1em;
+  height: 1.12em;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, 80% 100%);
+}
+
+.lv-notif__title {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.022em;
+}
+
+.lv-notif__text {
+  margin-top: 0.1em;
+  font-size: 0.95em;
+  font-weight: 500;
+  color: #1a2029;
+}
+
+.lv-notif__text span {
+  color: #78859a;
+}
+
+.lv-notif__badge {
+  position: absolute;
+  left: 12.76em;
+  top: -1.02em;
+  display: grid;
+  place-items: center;
+  width: 1.67em;
+  height: 1.67em;
+  border-radius: 50%;
+  background: #ee3a43;
+  box-shadow: 0 0 0 0.13em #0b1926;
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Entrance: copy rises in, the notification pops softly after it. The visual itself is the LCP: never hidden. */
+@keyframes lv-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes lv-notif-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em) scale(0.92);
+  }
+}
+
+.lv-hero__copy > * {
+  animation: lv-hero-in 640ms var(--ease) both;
+}
+
+.lv-hero__lead {
+  animation-delay: 90ms;
+}
+
+.lv-hero__cta {
+  animation-delay: 170ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-hero__copy > *,
+  .lv-notif {
+    animation: none;
+  }
+
+  .lv-hero .lv-btn,
+  .lv-hero .lv-btn:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Tablet: same order, larger type; the visual spans the screen width (its right edge is Hiba's shoulder). */
+@media (min-width: 768px) {
+  .lv-hero__inner {
+    padding-top: 48px;
+  }
+
+  .lv-h1 {
+    font-size: 56px;
+    line-height: 1.1;
+  }
+
+  .lv-hero__lead {
+    max-width: 30em;
+    margin-top: 22px;
+    font-size: 19px;
+  }
+
+  .lv-hero__cta {
+    max-width: 380px;
+    margin-top: 30px;
+  }
+
+  .lv-hero__visual {
+    width: 108.5vw;
+    margin: 6px 0 0 calc(-1 * var(--gutter) - 8.46vw);
+  }
+}
+
+/* Desktop: the reference composition, in reference pixels. */
+@media (min-width: 1024px) {
+  .lv-hero {
+    --k: calc(min(100vw, 1920px) / 1671);
+  }
+
+  .lv-hero__inner {
+    position: relative;
+    max-width: 1920px;
+    height: calc(var(--k) * 855);
+    margin-inline: auto;
+    padding: 0;
+  }
+
+  .lv-hero__copy {
+    position: absolute;
+    z-index: 2;
+    left: calc(var(--k) * 52);
+    top: calc(var(--k) * 137.2);
+    width: calc(var(--k) * 520);
+  }
+
+  .lv-h1 {
+    font-size: calc(var(--k) * 62);
+    line-height: calc(var(--k) * 67.4);
+    letter-spacing: -0.028em;
+  }
+
+  .lv-hero__lead {
+    max-width: calc(var(--k) * 512);
+    margin-top: calc(var(--k) * 34.3);
+    font-size: calc(var(--k) * 25.2);
+    line-height: calc(var(--k) * 33.4);
+  }
+
+  .lv-hero__cta {
+    width: calc(var(--k) * 427);
+    max-width: none;
+    margin-top: calc(var(--k) * 41.8);
+  }
+
+  .lv-hero .lv-btn {
+    gap: calc(var(--k) * 22);
+    height: calc(var(--k) * 68);
+    padding: 0;
+    border-radius: max(10px, calc(var(--k) * 12));
+    font-size: calc(var(--k) * 26);
+    font-weight: 700;
+  }
+
+  .lv-hero .lv-btn__icon {
+    width: calc(var(--k) * 28);
+    height: calc(var(--k) * 28);
+  }
+
+  .lv-hero__visual {
+    position: absolute;
+    bottom: 0;
+    /* flush with the viewport's right edge even past 1920 px (Hiba's shoulder is the asset's edge) */
+    right: calc(-1 * max(0px, (100vw - 1920px) / 2));
+    width: calc(var(--k) * 1231);
+    margin: 0;
+  }
+}
+
+/* ───────────── Sections ───────────── */
+
+.lv-section {
+  padding-block: 48px;
+}
+
+.lv-demos {
+  padding-top: 70.5px;
+  padding-bottom: 47.6px;
+  overflow-x: clip;
+}
+
+/* Sections after the demos open with a hairline at the container width; --rule-gap = space under it. */
+.lv-ruled {
+  padding-top: 0;
+}
+
+.lv-ruled::before {
+  content: '';
+  display: block;
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 1160px;
+  height: 1px;
+  margin: 0 auto var(--rule-gap, 47px);
+  background: var(--line);
+}
+
+#inclus {
+  --rule-gap: 46.3px;
+  padding-bottom: 53.3px;
+}
+
+#engagements {
+  --rule-gap: 39.3px;
+  padding-bottom: 54.3px;
+}
+
+#commander {
+  --rule-gap: 43.4px;
+  padding-bottom: 47.7px;
+}
+
+#faq {
+  --rule-gap: 41.4px;
+}
+
+.lv-h2--demos {
+  max-width: 300px;
+  margin: 12.6px auto 0;
+}
+
+.lv-demos .lv-intro {
+  max-width: 300px;
+  margin: 18.4px auto 0;
+  line-height: 24px;
+}
+
+.lv-demos__foot {
+  margin-top: 31px;
+}
+
+.lv-note {
+  margin: 9px auto 0;
+  max-width: 290px;
+  color: var(--caption);
+  font-size: 13px;
+  line-height: 19px;
+  text-wrap: balance;
+}
+
+.lv-note strong {
+  color: #e7ecf2;
+  font-weight: 600;
+}
+
+/* ───────────── Carousel ───────────── */
+
+.lv-car {
+  /* never wider than the content column (heavy zoom / very narrow screens) */
+  --card-w: clamp(min(232px, 100vw - 2 * var(--gutter)), 68.6vw, 264px);
+  margin-top: 38.2px;
+}
+
+.lv-car__stage {
+  --drag: 0px;
+  display: grid;
+  justify-items: center;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lv-card {
+  --pos: 0;
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--card-w);
+  padding: 11px 10px 20px;
+  border-radius: 22px;
+  background: #fff;
+  color: #111921;
+  transform: translate(calc(var(--pos) * var(--card-w) * 0.971 + var(--drag)), calc(var(--pos) * var(--pos) * 5.9%))
+    scale(calc(1 - var(--pos) * var(--pos) * 0.09)) rotate(calc(var(--pos) * 6deg));
+  filter: brightness(calc(1 - var(--pos) * var(--pos) * 0.282));
+  transition: transform 280ms var(--ease), filter 280ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lv-card[data-pos='-1'] {
+  --pos: -1;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.lv-card[data-pos='1'] {
+  --pos: 1;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.lv-car__stage[data-dragging] .lv-card {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-card {
+    transition: none;
+  }
+}
+
+.lv-card__media {
+  overflow: hidden;
+  border-radius: 13px;
+  background: #dfe6ee;
+  aspect-ratio: 1683 / 934;
+}
+
+.lv-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+.lv-card__caption {
+  position: relative;
+  margin-top: 13px;
+  padding-bottom: 6px;
+  color: #111921;
+  font-family: var(--display);
+  font-size: 8.4px;
+  font-weight: 700;
+  line-height: 12px;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.lv-card__caption::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 24px;
+  height: 2px;
+  margin-left: -12px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.lv-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 28.1px 12px 0;
+}
+
+.lv-card__tag {
+  padding: 4px 8.5px;
+  border-radius: 999px;
+  background: #eaf0fc;
+  color: #0a4fcf;
+  font-size: 11.8px;
+  font-weight: 600;
+  line-height: 15.5px;
+}
+
+.lv-card__title {
+  margin-top: 13px;
+  color: #111921;
+  font-family: var(--display);
+  font-size: 20.6px;
+  font-weight: 800;
+  line-height: 26px;
+  letter-spacing: -0.055em;
+}
+
+.lv-card__desc {
+  margin-top: 5.4px;
+  color: #5d6776;
+  font-size: 13.6px;
+  line-height: 20px;
+}
+
+.lv-card__status {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 18.3px;
+  margin-left: -2px;
+  color: #111921;
+  font-size: 13.3px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.lv-dot {
+  width: 7px;
+  height: 7px;
+  margin: 3px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgb(43 199 122 / 0.18);
+}
+
+.lv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  margin-top: auto;
+  padding: 0 18px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #0f1418;
+  color: #fff;
+  font-family: var(--text);
+  font-size: 13.4px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 200ms var(--ease);
+}
+
+.lv-pill:hover {
+  background: #26303a;
+}
+
+.lv-pill:focus-visible {
+  outline-color: var(--primary);
+}
+
+.lv-pill__icon {
+  width: 17px;
+  height: 17px;
+}
+
+.lv-card__status + .lv-pill {
+  margin-top: 11.6px;
+}
+
+.lv-car__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 32.9px;
+}
+
+.lv-round {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #364250;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--body);
+  cursor: pointer;
+  transition: border-color 200ms var(--ease), background-color 200ms var(--ease);
+}
+
+.lv-round:hover {
+  border-color: #56657a;
+  background: #19232e;
+}
+
+.lv-round__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.lv-dots {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.lv-dots__dot {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.lv-dots__dot::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #4d5a69;
+  transition: width 260ms var(--ease), background-color 260ms var(--ease);
+}
+
+.lv-dots__dot[aria-current='true'] {
+  width: 30px;
+}
+
+.lv-dots__dot[aria-current='true']::before {
+  width: 21px;
+  background: var(--blue);
+}
+
+/* ───────────── Included ───────────── */
+
+.lv-h2--inc {
+  max-width: 340px;
+  margin-inline: auto;
+}
+
+#inclus .lv-intro {
+  max-width: 290px;
+  margin: 15.3px auto 0;
+  line-height: 23px;
+}
+
+.lv-features {
+  margin-top: 33.6px;
+}
+
+.lv-feature {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  padding-block: 13.4px 12px;
+}
+
+.lv-feature:first-child {
+  padding-top: 0;
+}
+
+.lv-feature + .lv-feature::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 29px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+
+.lv-check-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 0.7px;
+}
+
+.lv-feature__title {
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 15.2px;
+  font-weight: 700;
+  line-height: 19px;
+  letter-spacing: -0.03em;
+}
+
+.lv-feature__text {
+  margin-top: 2.6px;
+  color: var(--body);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.lv-narrow {
+  margin-top: 23.9px;
+}
+
+.lv-panel {
+  padding: 13.4px 16px 9.4px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.lv-panel__title {
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 15.25px;
+  font-weight: 800;
+  line-height: 20px;
+  letter-spacing: -0.04em;
+}
+
+.lv-panel__text {
+  margin-top: 5.7px;
+  color: var(--body);
+  font-size: 13.5px;
+  line-height: 20px;
+}
+
+.lv-panel + .lv-btn {
+  margin-top: 24px;
+}
+
+/* ───────────── Engagements — editorial, Hiba is the visual ─────────────
+   Mobile: eyebrow · title · portrait (full bleed) · commitments · agency line · CTA.
+   ≥1024: text left (55 %), portrait right (45 %) bleeding to the frame edge and the section bottom.
+   hiba-portrait.png (894×887) was cleaned from the client's reference; its background (#0d1722…#0e1d32)
+   is the section's own, so masks dissolve its edges and a soft blue light continues the studio glow. */
+
+.lv-eng {
+  overflow-x: clip;
+}
+
+.lv-eng__frame {
+  --eng-pad: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'photo'
+    'body';
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--eng-pad);
+}
+
+.lv-eng__head {
+  grid-area: head;
+  text-align: center;
+}
+
+.lv-eng__title {
+  margin-top: 13px;
+  color: var(--heading);
+  font-family: var(--display);
+  /* each line is ≈ 11.9 em wide: always two lines, as large as the screen allows (28 px at 375) */
+  font-size: clamp(22px, calc((100vw - 40px) / 11.95), 34px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+
+/* Portrait: no frame, no card — the photograph sits in the section's own darkness. */
+.lv-eng__portrait {
+  grid-area: photo;
+  position: relative;
+  container-type: inline-size;
+  margin: 22px calc(-1 * var(--eng-pad)) 0;
+}
+
+.lv-eng__portrait::before {
+  /* Studio light, calibrated on the photograph's own glow (≈30 % blue at 68 %/30 % of the photo,
+     15 % at its top edge, 5 % at its right edge). The box is twice the photo (inset −50 %), so the
+     light keeps going where the photo fades out: no visible edge, at any width. */
+  content: '';
+  position: absolute;
+  inset: -50%;
+  z-index: 0;
+  background: radial-gradient(ellipse 18% 30% at 59% 40%, rgba(38, 98, 232, 0.3), rgba(38, 98, 232, 0) 100%);
+  pointer-events: none;
+}
+
+.lv-eng__photo {
+  position: relative;
+  z-index: 1;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0, #000 6%, #000 84%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  mask-image:
+    linear-gradient(to bottom, transparent 0, #000 6%, #000 84%, transparent 100%),
+    linear-gradient(to right, transparent 0, #000 4%, #000 96%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.lv-eng__photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Signature, bottom right of the portrait; sizes follow the portrait (container units). */
+.lv-eng__sign {
+  position: absolute;
+  right: 3%;
+  bottom: 2.5%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 40%;
+  text-align: right;
+  /* the original signature carries the same soft shadow: keeps it legible next to the blazer */
+  filter: drop-shadow(0 1px 1.5px rgba(4, 9, 16, 0.55)) drop-shadow(0 0 9px rgba(4, 9, 16, 0.35));
+}
+
+.lv-eng__sign-name {
+  display: block;
+  width: 56%;
+  height: auto;
+}
+
+.lv-eng__sign-org {
+  margin-top: 1.2cqw;
+  color: #fff;
+  font-family: var(--text);
+  font-size: 3.35cqw;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.lv-eng__body {
+  grid-area: body;
+}
+
+.lv-eng__list {
+  display: grid;
+  gap: 13px;
+  margin-top: 16px;
+}
+
+.lv-eng__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--body);
+  font-size: 15.5px;
+  line-height: 22px;
+}
+
+.lv-eng__check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.lv-eng__check circle {
+  fill: rgba(43, 199, 122, 0.13);
+  stroke: rgba(43, 199, 122, 0.22);
+  stroke-width: 0.6;
+}
+
+.lv-eng__check path {
+  stroke-width: 1.6;
+}
+
+.lv-eng__about {
+  margin-top: 26px;
+  padding-top: 23px;
+  border-top: 1px solid #2f3a47;
+  color: var(--body);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.lv-eng__about strong {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.lv-eng__cta {
+  margin-top: 28px;
+}
+
+/* Entrance (components/lp/agence-voyage/Reveal.tsx sets data-rv; nothing is hidden without it). */
+.lv-eng [data-rv='wait']:not(.lv-eng__list) {
+  opacity: 0;
+}
+
+.lv-eng__head[data-rv='wait'] {
+  transform: translateY(12px);
+}
+
+.lv-eng__portrait[data-rv='wait'] {
+  transform: translateY(24px);
+}
+
+.lv-eng__about[data-rv='wait'] {
+  transform: translateY(8px);
+}
+
+.lv-eng__head[data-rv='in'],
+.lv-eng__about[data-rv='in'] {
+  transition:
+    opacity 560ms var(--ease),
+    transform 560ms var(--ease);
+}
+
+.lv-eng__portrait[data-rv='in'] {
+  transition:
+    opacity 700ms var(--ease),
+    transform 700ms var(--ease);
+}
+
+.lv-eng__list[data-rv='wait'] li {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.lv-eng__list[data-rv='in'] li {
+  transition:
+    opacity 460ms var(--ease) calc(var(--i, 0) * 65ms),
+    transform 460ms var(--ease) calc(var(--i, 0) * 65ms);
+}
+
+/* the signature writes itself after the portrait has settled */
+.lv-eng__portrait[data-rv='wait'] .lv-eng__sign-name {
+  clip-path: inset(-10% 100% -10% 0);
+}
+
+.lv-eng__portrait[data-rv='wait'] .lv-eng__sign-org {
+  opacity: 0;
+}
+
+.lv-eng__portrait[data-rv='in'] .lv-eng__sign-name {
+  clip-path: inset(-10% 0 -10% 0);
+  transition: clip-path 760ms cubic-bezier(0.45, 0.05, 0.3, 1) 520ms;
+}
+
+.lv-eng__portrait[data-rv='in'] .lv-eng__sign-org {
+  transition: opacity 500ms var(--ease) 1000ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-eng [data-rv],
+  .lv-eng [data-rv] li,
+  .lv-eng [data-rv] .lv-eng__sign-name,
+  .lv-eng [data-rv] .lv-eng__sign-org {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+    transition: none !important;
+  }
+}
+
+/* Tablet: same composition, portrait as a large centred plate. */
+@media (min-width: 768px) {
+  .lv-eng__frame {
+    --eng-pad: var(--gutter);
+  }
+
+  .lv-eng__title {
+    margin-top: 18px;
+    font-size: 44px;
+    line-height: 1.1;
+  }
+
+  .lv-eng__portrait {
+    width: min(560px, 100%);
+    margin: 36px auto 0;
+  }
+
+  .lv-eng__photo {
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent 0, #000 4%, #000 82%, transparent 100%),
+      linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
+    mask-image:
+      linear-gradient(to bottom, transparent 0, #000 4%, #000 82%, transparent 100%),
+      linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%);
+  }
+
+  .lv-eng__sign {
+    right: 6%;
+    width: 30%;
+  }
+
+  .lv-eng__sign-name {
+    width: 62%;
+  }
+
+  .lv-eng__sign-org {
+    font-size: 2.8cqw;
+  }
+
+  .lv-eng__body {
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+
+  .lv-eng__list {
+    gap: 14px;
+    margin-top: 24px;
+  }
+
+  .lv-eng__list li {
+    font-size: 17px;
+    line-height: 25px;
+  }
+
+  .lv-eng__about {
+    margin-top: 32px;
+    padding-top: 28px;
+    font-size: 16.5px;
+    line-height: 26px;
+  }
+
+  .lv-eng__cta {
+    max-width: 420px;
+    margin: 36px auto 0;
+  }
+}
+
+/* Desktop: the reference's proportions (measured on it at 1440 px): text 52 %, Hiba 48 % to the frame
+   edge and the section bottom; type scales with the frame (--f = frame width, capped at 1440 px). */
+@media (min-width: 1024px) {
+  /* section#… outranks the generic per-section spacing declared further down */
+  section#engagements {
+    --rule-gap: 56px;
+    padding-bottom: 0;
+  }
+
+  .lv-eng__frame {
+    --eng-pad: clamp(40px, 5vw, 72px);
+    --f: min(100vw, 1440px);
+    grid-template-columns: minmax(0, 52fr) minmax(0, 48fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas:
+      '. photo'
+      'head photo'
+      'body photo'
+      '. photo';
+  }
+
+  /* the title may run over the empty left side of the portrait, as in the reference (her face starts
+     at 30 % of the photo; the title always ends before it) */
+  .lv-eng__head {
+    position: relative;
+    z-index: 3;
+    grid-column: 1 / -1; /* areas must stay rectangular: span by placement */
+    text-align: left;
+  }
+
+  .lv-eng .lv-eyebrow {
+    font-size: clamp(12.5px, calc(var(--f) * 0.0112), 16px);
+    line-height: 1.4;
+    letter-spacing: 0.42em;
+  }
+
+  .lv-eng__title {
+    margin-top: clamp(16px, calc(var(--f) * 0.0145), 21px);
+    font-size: clamp(40px, calc(var(--f) * 0.043), 62px);
+    line-height: 1.08;
+    letter-spacing: -0.047em;
+  }
+
+  .lv-eng__portrait {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    align-self: end;
+    width: auto;
+    margin: 0 calc(-1 * var(--eng-pad)) 0 0;
+  }
+
+  .lv-eng__photo {
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent 0, #000 3%, #000 95%, transparent 100%),
+      linear-gradient(to right, transparent 0, #000 6%, #000 88%, transparent 100%);
+    mask-image:
+      linear-gradient(to bottom, transparent 0, #000 3%, #000 95%, transparent 100%),
+      linear-gradient(to right, transparent 0, #000 6%, #000 88%, transparent 100%);
+  }
+
+  /* exactly where the reference signs it: block 73.5 → 96.2 %, name 16.2 % wide at 81.3 % */
+  .lv-eng__sign {
+    top: 81.3%;
+    right: auto;
+    bottom: auto;
+    left: 73.5%;
+    align-items: center;
+    width: 22.7%;
+    text-align: center;
+  }
+
+  .lv-eng__sign-name {
+    width: 71%;
+  }
+
+  .lv-eng__sign-org {
+    margin-top: 0.7cqw;
+    font-size: 2.15cqw;
+  }
+
+  .lv-eng__body {
+    max-width: none;
+    margin: clamp(24px, calc(var(--f) * 0.025), 36px) 0 0;
+    padding-right: 24px;
+  }
+
+  .lv-eng__list {
+    gap: clamp(5px, calc(var(--f) * 0.0056), 8px);
+    margin-top: 0;
+  }
+
+  .lv-eng__list li {
+    align-items: center;
+    gap: 0.62em;
+    font-size: clamp(16px, calc(var(--f) * 0.0167), 24px);
+    line-height: 1.42;
+  }
+
+  .lv-eng__check {
+    width: 1.1em;
+    height: 1.1em;
+  }
+
+  .lv-eng__about {
+    max-width: 31.5em;
+    margin-top: clamp(26px, calc(var(--f) * 0.028), 40px);
+    padding-top: clamp(20px, calc(var(--f) * 0.021), 30px);
+    font-size: clamp(15px, calc(var(--f) * 0.0145), 21px);
+    line-height: 1.42;
+  }
+
+  /* the reference ends on the agency line; the order section follows directly */
+  .lv-eng__cta {
+    display: none;
+  }
+}
+
+/* ───────────── Order ───────────── */
+
+.lv-order__summary {
+  text-align: center;
+}
+
+.lv-h2--order {
+  max-width: 300px;
+  margin-inline: auto;
+}
+
+.lv-intro--order {
+  margin-top: 13.7px;
+  font-size: 14.85px;
+  line-height: 23.6px;
+}
+
+.lv-limit {
+  color: var(--green);
+  font-size: 15.15px;
+  font-weight: 600;
+  line-height: 23.6px;
+}
+
+.lv-order__form {
+  margin-top: 37px;
+}
+
+.lv-form__row {
+  display: grid;
+  grid-template-columns: minmax(0, 136fr) minmax(0, 189fr);
+  gap: 13px;
+}
+
+.lv-field + .lv-field,
+.lv-field + .lv-form__row,
+.lv-form__row + .lv-field {
+  margin-top: 15.8px;
+}
+
+.lv-form__row > .lv-field {
+  margin-top: 0;
+}
+
+.lv-label {
+  display: block;
+  color: var(--heading);
+  font-size: 14.1px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.lv-input {
+  display: block;
+  width: 100%;
+  height: 49.3px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--line-input);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--heading);
+  font-size: 16px;
+  transition: border-color 200ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.lv-input:hover {
+  border-color: #3a4655;
+}
+
+.lv-input:focus {
+  border-color: var(--blue);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--blue);
+}
+
+.lv-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.lv-input:-webkit-autofill {
+  -webkit-text-fill-color: var(--heading);
+  box-shadow: 0 0 0 40px var(--panel) inset;
+  caret-color: var(--heading);
+}
+
+.lv-field__error {
+  margin-top: 7px;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19px;
+}
+
+.lv-langs {
+  margin-top: 20.6px !important;
+}
+
+.lv-langs__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 14px;
+  margin-top: 7.7px;
+}
+
+.lv-check {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 35px;
+  color: var(--body);
+  font-size: 14.1px;
+  line-height: 21px;
+  cursor: pointer;
+}
+
+.lv-check input,
+.lv-radio input {
+  position: absolute;
+  opacity: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.lv-check__box {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.3px solid #647383;
+  border-radius: 4px;
+  transition: background-color 160ms, border-color 160ms;
+}
+
+.lv-check input:checked + .lv-check__box {
+  border-color: var(--primary);
+  background: var(--primary)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9.2l3 2.9 6-6.2' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
+}
+
+.lv-check input:focus-visible + .lv-check__box,
+.lv-radio input:focus-visible + .lv-radio__dot {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.lv-check input[aria-invalid='true'] + .lv-check__box {
+  border-color: var(--danger);
+}
+
+.lv-check a,
+.lv-form__privacy a {
+  color: #6f9dff;
+  text-decoration: none;
+}
+
+.lv-check a:hover,
+.lv-form__privacy a:hover {
+  text-decoration: underline;
+}
+
+.lv-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.lv-pay {
+  margin-top: 18.7px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.lv-pay__title {
+  float: left;
+  width: 100%;
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 19.7px;
+  font-weight: 800;
+  line-height: 26px;
+  letter-spacing: -0.06em;
+}
+
+.lv-radio {
+  position: relative;
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 16px;
+  color: var(--heading);
+  font-size: 14.7px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.lv-radio input {
+  top: 18px;
+}
+
+.lv-radio__dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--blue) 0 4.5px, transparent 5px);
+}
+
+.lv-pay__terms {
+  margin-top: 11.6px;
+  color: var(--body);
+  font-size: 14.3px;
+  line-height: 21px;
+}
+
+.lv-terms {
+  margin-top: 13.3px !important;
+}
+
+.lv-terms .lv-check {
+  font-size: 13.85px;
+}
+
+.lv-form__alert:empty {
+  display: none;
+}
+
+.lv-form__alert {
+  margin-top: 18px;
+}
+
+.lv-alert {
+  padding: 13px 15px;
+  border: 1px solid #5c2f36;
+  border-radius: 10px;
+  background: #2a1a20;
+  color: #ffd9dc;
+  font-size: 14.5px;
+  line-height: 20px;
+}
+
+.lv-alert__title {
+  margin-bottom: 3px;
+  color: #fff;
+  font-weight: 600;
+}
+
+.lv-alert--inline {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--danger);
+}
+
+.lv-form .lv-btn--block {
+  margin-top: 18.3px;
+}
+
+.lv-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lv-spin 700ms linear infinite;
+}
+
+@keyframes lv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lv-form__confirm {
+  margin: 12.6px auto 0;
+  max-width: 300px;
+  color: var(--body);
+  font-size: 13.6px;
+  line-height: 21px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lv-form__privacy {
+  margin: 12px auto 0;
+  max-width: 280px;
+  color: var(--caption);
+  font-size: 12.4px;
+  line-height: 18px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.lv-success {
+  padding: 28px 22px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  text-align: center;
+  outline: none;
+}
+
+.lv-success:focus-visible {
+  outline: 2px solid var(--focus);
+}
+
+.lv-success__icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+}
+
+.lv-success__title {
+  margin-top: 18px;
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.lv-success__text {
+  margin-top: 10px;
+  color: var(--body);
+  font-size: 15.5px;
+  line-height: 22px;
+}
+
+/* ───────────── FAQ ───────────── */
+
+.lv-faqs {
+  padding-bottom: 58px;
+}
+
+.lv-eyebrow--h {
+  text-align: center;
+}
+
+.lv-faq {
+  margin-top: 16.7px;
+}
+
+.lv-faq__item {
+  border-bottom: 1px solid var(--line);
+}
+
+.lv-faq__q button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 63px;
+  padding: 19.7px 0 16.3px;
+  border: 0;
+  background: none;
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 16.8px;
+  font-weight: 700;
+  line-height: 23px;
+  letter-spacing: -0.035em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lv-faq__icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 1px;
+  color: var(--body);
+}
+
+.lv-faq__icon .lv-plus-v {
+  transform-origin: center;
+  transition: transform 220ms var(--ease);
+}
+
+.lv-faq__item[data-open] .lv-plus-v {
+  transform: scaleY(0);
+}
+
+.lv-faq__a {
+  padding: 0 34px 20px 0;
+  color: var(--body);
+  font-size: 15.5px;
+  line-height: 23px;
+  animation: lv-fade 220ms var(--ease);
+}
+
+@keyframes lv-fade {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-faq__a {
+    animation: none;
+  }
+}
+
+/* ───────────── Footer ───────────── */
+
+.lv-footer {
+  padding: 36px 0 calc(26px + env(safe-area-inset-bottom));
+  background: var(--bg-footer);
+}
+
+.lv-footer__logo {
+  width: 147px;
+  height: auto;
+}
+
+.lv-footer__links {
+  margin-top: 18.4px;
+}
+
+.lv-footer__links li {
+  font-size: 13.75px;
+  line-height: 29px;
+}
+
+.lv-footer__links a,
+.lv-footer__links span {
+  color: var(--body);
+  text-decoration: none;
+}
+
+.lv-footer__links a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.lv-footer__copy {
+  margin-top: 14.4px;
+  padding-top: 18.9px;
+  border-top: 1px solid var(--line);
+  color: var(--caption);
+  font-size: 12.55px;
+  line-height: 18px;
+}
+
+/* ───────────── Sticky order bar (phones) ───────────── */
+
+.lv-sticky {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: rgb(17 25 33 / 0.97);
+  transform: translateY(110%);
+  visibility: hidden;
+  transition: transform 260ms var(--ease), visibility 0s linear 260ms;
+}
+
+.lv-sticky[data-show] {
+  transform: none;
+  visibility: visible;
+  transition: transform 260ms var(--ease), visibility 0s;
+}
+
+.lv-btn--sticky {
+  height: 50px;
+  font-size: 17px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-sticky,
+  .lv-sticky[data-show] {
+    transition: none;
+  }
+}
+
+/* ───────────── Consent (only when a Meta Pixel id is configured) ───────────── */
+
+.lv-consent {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 50;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+  color: var(--body);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.lv-consent a {
+  color: #6f9dff;
+}
+
+.lv-consent__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.lv-consent__btn {
+  flex: 1;
+  height: 44px;
+  border: 1px solid #3a4655;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--heading);
+  font-family: var(--display);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lv-consent__btn--primary {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+/* ───────────── Demo preview (modal) ───────────── */
+
+.lv-preview {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--body);
+}
+
+.lv-preview::backdrop {
+  background: rgb(6 10 14 / 0.86);
+}
+
+.lv-preview[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lv-preview__panel {
+  display: flex;
+  flex-direction: column;
+  width: min(1200px, 100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  animation: lv-fade 220ms var(--ease);
+}
+
+.lv-preview__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lv-preview__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.lv-preview__title {
+  color: var(--heading);
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.lv-preview__note {
+  color: var(--caption);
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.lv-iconbtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--heading);
+  cursor: pointer;
+}
+
+.lv-iconbtn:hover {
+  background: var(--panel);
+}
+
+.lv-iconbtn__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.lv-preview__viewport {
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #0b1016;
+}
+
+.lv-preview__viewport img {
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+
+.lv-preview__viewport[data-zoomed] img {
+  width: 1683px;
+  max-width: none;
+  cursor: zoom-out;
+}
+
+/* ═════════════ Tablet ≥ 768px ═════════════ */
+
+@media (min-width: 768px) {
+  .lv-html {
+    --gutter: 40px;
+  }
+
+  .lv-sticky {
+    display: none;
+  }
+
+  .lv-section {
+    padding-block: 88px;
+  }
+
+  #inclus,
+  #engagements,
+  #commander,
+  #faq {
+    --rule-gap: 87px;
+    padding-bottom: 88px;
+  }
+
+  .lv-demos {
+    padding-top: 104px;
+    padding-bottom: 88px;
+  }
+
+  .lv-eyebrow {
+    font-size: 13px;
+  }
+
+  .lv-h2 {
+    margin-top: 18px;
+    font-size: 40px;
+    line-height: 48px;
+  }
+
+  .lv-h2--demos,
+  .lv-h2--inc {
+    max-width: 640px;
+  }
+
+  .lv-h2--order {
+    max-width: 520px;
+  }
+
+  .lv-intro,
+  .lv-demos .lv-intro,
+  #inclus .lv-intro {
+    max-width: 520px;
+    margin-top: 18px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+
+  .lv-car {
+    --card-w: 284px;
+    margin-top: 56px;
+  }
+
+  .lv-card {
+    transform: translate(calc(var(--pos) * var(--card-w) * 1.02 + var(--drag)), calc(var(--pos) * var(--pos) * 4%))
+      scale(calc(1 - var(--pos) * var(--pos) * 0.09)) rotate(calc(var(--pos) * 4deg));
+  }
+
+  .lv-demos__foot .lv-btn,
+  .lv-narrow {
+    max-width: 420px;
+    margin-inline: auto;
+  }
+
+  .lv-demos__foot {
+    margin-top: 40px;
+  }
+
+  .lv-note {
+    max-width: 420px;
+    font-size: 14px;
+    line-height: 21px;
+  }
+
+  .lv-features {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 48px;
+    max-width: 880px;
+    margin: 56px auto 0;
+  }
+
+  .lv-feature,
+  .lv-feature:first-child {
+    padding-block: 20px;
+  }
+
+  .lv-feature::before,
+  .lv-feature + .lv-feature::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 29px;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .lv-feature:nth-child(-n + 2)::before {
+    display: none;
+  }
+
+  .lv-narrow {
+    max-width: 560px;
+    margin-top: 48px;
+  }
+
+  .lv-panel {
+    padding: 22px 24px;
+  }
+
+  .lv-panel__title {
+    font-size: 17px;
+  }
+
+  .lv-panel__text {
+    max-width: none;
+  }
+
+  .lv-order__form {
+    max-width: 560px;
+    margin: 48px auto 0;
+  }
+
+  .lv-faq {
+    max-width: 720px;
+    margin: 32px auto 0;
+  }
+
+  .lv-faq__q button {
+    min-height: 72px;
+    font-size: 19px;
+  }
+
+  .lv-footer {
+    padding-top: 48px;
+  }
+
+  .lv-footer__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+  }
+
+  .lv-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin-top: 0;
+  }
+
+  .lv-footer__copy {
+    margin-top: 32px;
+  }
+}
+
+/* ═════════════ Desktop ≥ 1024px ═════════════ */
+
+@media (min-width: 1024px) {
+  .lv-section {
+    padding-block: 112px;
+  }
+
+  #inclus,
+  #engagements,
+  #commander,
+  #faq {
+    --rule-gap: 111px;
+    padding-bottom: 112px;
+  }
+
+  .lv-demos {
+    padding-top: 112px;
+    padding-bottom: 112px;
+  }
+
+  .lv-h2 {
+    font-size: 46px;
+    line-height: 54px;
+    letter-spacing: -0.045em;
+  }
+
+  .lv-h2--demos,
+  .lv-h2--inc {
+    max-width: 760px;
+  }
+
+  .lv-car {
+    --card-w: 316px;
+    margin-top: 64px;
+  }
+
+  .lv-card {
+    transform: translate(calc(var(--pos) * (var(--card-w) + 56px) + var(--drag)), calc(var(--pos) * var(--pos) * 3%))
+      scale(calc(1 - var(--pos) * var(--pos) * 0.09)) rotate(calc(var(--pos) * 3deg));
+    filter: brightness(calc(1 - var(--pos) * var(--pos) * 0.22));
+  }
+
+  .lv-card__caption {
+    font-size: 12px;
+  }
+
+  .lv-card__title {
+    font-size: 23px;
+    line-height: 30px;
+  }
+
+  .lv-car__controls {
+    margin-top: 44px;
+  }
+
+  .lv-features {
+    column-gap: 72px;
+    max-width: 960px;
+  }
+
+  .lv-feature__title {
+    font-size: 18px;
+  }
+
+  .lv-feature__text {
+    font-size: 16px;
+  }
+
+  .lv-order__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    align-items: start;
+    gap: 96px;
+    max-width: calc(1040px + 2 * var(--gutter));
+  }
+
+  .lv-order__summary {
+    position: sticky;
+    top: 48px;
+    text-align: left;
+  }
+
+  .lv-h2--order {
+    max-width: 440px;
+    margin-inline: 0;
+  }
+
+  .lv-intro--order {
+    margin-inline: 0;
+    font-size: 18px;
+    line-height: 28px;
+  }
+
+  .lv-limit {
+    font-size: 18px;
+    line-height: 28px;
+  }
+
+  .lv-order__form {
+    max-width: none;
+    margin: 0;
+  }
+
+  .lv-footer {
+    padding-top: 56px;
+  }
+}
+
+/* Heavy zoom (≈200 % on a phone): let labels wrap instead of overflowing. */
+@media (max-width: 299px) {
+  .lv-header__bar {
+    gap: 8px;
+  }
+
+  .lv-header__logo-svg {
+    width: min(150px, 100vw - 2 * var(--hg) - 52px);
+    height: auto;
+  }
+
+  .lv-hero .lv-btn {
+    height: auto;
+    min-height: 56px;
+    padding-block: 10px;
+  }
+
+  .lv-btn {
+    height: auto;
+    min-height: 54px;
+    padding-block: 10px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .lv-langs__grid,
+  .lv-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lv-form__row > .lv-field + .lv-field {
+    margin-top: 15.8px;
+  }
+}

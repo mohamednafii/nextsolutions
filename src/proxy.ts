@@ -24,6 +24,9 @@ export function proxy(request: NextRequest) {
     return internal === bare ? NextResponse.next() : NextResponse.rewrite(url)
   }
 
+  // Campaign landing pages (app/lp, own root layout, French only) are served as is.
+  if (pathname === '/lp' || pathname.startsWith('/lp/')) return NextResponse.next()
+
   const url = request.nextUrl.clone()
   url.pathname = `/fr${pathname === '/' ? '' : pathname}`
   return NextResponse.rewrite(url)
