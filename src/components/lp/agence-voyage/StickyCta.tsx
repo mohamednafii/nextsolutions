@@ -10,7 +10,7 @@ import { ArrowRight } from './icons'
  *  - the hero CTA has scrolled out above the screen,
  *  - no other order CTA ([data-order-cta]) is on screen,
  *  - the order section (#commander) has not been reached (hidden there and below),
- *  - no overlay is open (menu, preview, consent) and the visitor is not typing.
+ *  - no overlay is open (menu, preview) and the visitor is not typing.
  * Never visible in the first screen.
  */
 export function StickyCta() {

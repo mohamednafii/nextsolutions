@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Which overlays are open on the landing page (menu, demo preview, consent bar). The sticky order
+ * Which overlays are open on the landing page (menu, demo preview). The sticky order
  * bar hides while any of them is open, so nothing overlaps.
  */
 const open = new Set<string>()

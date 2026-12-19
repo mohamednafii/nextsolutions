@@ -4,11 +4,11 @@ import { utmKeys, type UtmKey } from '@/lib/lp/order'
 import { META_CONTENT, META_PIXEL_ID } from '@/lib/lp/meta'
 
 /**
- * Attribution + consented Meta Pixel for /lp/agence-voyage.
+ * Attribution + Meta Pixel for /lp/agence-voyage.
  *
  *  - Attribution: the five utm_* parameters and the Meta click id (fbclid) are read from the URL, kept in
  *    sessionStorage and sent with the order. Nothing personal is ever put in a URL, an event or a log.
- *  - Meta Pixel (dataset 1754972118892485): loaded ONLY after the visitor accepted. Refused or undecided → no script, no cookie, no event.
+ *  - Meta Pixel (dataset 1754972118892485): loaded on every visit (no consent bar, by the owner's choice).
  *  - Standard events: PageView · ViewContent (once) · InitiateCheckout (once) · Lead (once per new saved order,
  *    eventID = order id, same id on the server's Conversions API call) · Contact (WhatsApp / phone / e-mail link click).
  *    Custom events (trackCustom, no personal data): see MetaEvents.tsx.
@@ -19,11 +19,8 @@ export const PIXEL_ID = META_PIXEL_ID
 
 
 const UTM_STORE = 'ns-lp-utm'
-const CONSENT_STORE = 'ns-consent-ads'
 const LEAD_STORE = 'ns-lp-lead-sent'
-export const CONSENT_EVENT = 'ns-consent-change'
 
-export type Consent = 'granted' | 'denied' | null
 
 function safe<T>(fn: () => T, fallback: T): T {
   try {
@@ -50,18 +47,6 @@ export function captureUtm(): Partial<Record<UtmKey, string>> {
   }, {})
 }
 
-export function getConsent(): Consent {
-  return safe(() => {
-    const v = localStorage.getItem(CONSENT_STORE)
-    return v === 'granted' || v === 'denied' ? v : null
-  }, null)
-}
-
-export function setConsent(value: 'granted' | 'denied') {
-  safe(() => localStorage.setItem(CONSENT_STORE, value), undefined)
-  window.dispatchEvent(new Event(CONSENT_EVENT))
-}
-
 type Fbq = ((...args: unknown[]) => void) & { callMethod?: unknown; queue?: unknown[]; loaded?: boolean; version?: string; push?: unknown }
 declare global {
   interface Window {
@@ -70,7 +55,7 @@ declare global {
   }
 }
 
-/** Standard Meta Pixel bootstrap, run only after consent. */
+/** Standard Meta Pixel bootstrap (init + PageView), once per page. */
 export function loadPixel() {
   if (!PIXEL_ID || typeof window === 'undefined' || window.fbq) return
   const fbq: Fbq = function (...args: unknown[]) {
@@ -91,9 +76,9 @@ export function loadPixel() {
   fbq('track', 'PageView')
 }
 
-/** Standard Meta event, only with consent. Returns whether it was handed to the Pixel. */
+/** Standard Meta event. Returns whether it was handed to the Pixel. */
 export function track(name: string, params?: Record<string, unknown>, options?: { eventID: string }): boolean {
-  if (typeof window === 'undefined' || getConsent() !== 'granted') return false
+  if (typeof window === 'undefined') return false
   loadPixel()
   if (!window.fbq) return false
   if (options) window.fbq('track', name, params ?? {}, options)
@@ -101,9 +86,9 @@ export function track(name: string, params?: Record<string, unknown>, options?: 
   return true
 }
 
-/** Custom event (no personal data in params), only with consent. */
+/** Custom event (no personal data in params). */
 export function trackCustom(name: string, params?: Record<string, unknown>): boolean {
-  if (typeof window === 'undefined' || getConsent() !== 'granted') return false
+  if (typeof window === 'undefined') return false
   loadPixel()
   if (!window.fbq) return false
   window.fbq('trackCustom', name, params ?? {})
@@ -111,7 +96,7 @@ export function trackCustom(name: string, params?: Record<string, unknown>): boo
 }
 
 const sentOnce = new Set<string>()
-/** Fires once per page visit; only counts as sent if it really was (so a later consent can still send it). */
+/** Fires once per page visit; only counts as sent if it really was . */
 export function trackOnce(key: string, fire: () => boolean): boolean {
   if (sentOnce.has(key)) return false
   if (!fire()) return false
@@ -121,7 +106,7 @@ export function trackOnce(key: string, fire: () => boolean): boolean {
 
 /** One Lead per new, saved order (the server said `lead`). Same eventID as the Conversions API event. */
 export function trackLeadOnce(orderId: string, { duplicate, lead }: { duplicate: boolean; lead: boolean }): boolean {
-  if (duplicate || !lead || getConsent() !== 'granted') return false
+  if (duplicate || !lead) return false
   const sent = safe(() => JSON.parse(localStorage.getItem(LEAD_STORE) || '[]') as string[], [])
   if (sent.includes(orderId)) return false
   if (!track('Lead', { ...META_CONTENT }, { eventID: orderId })) return false
@@ -154,7 +139,7 @@ export function metaContext() {
   return {
     fbclid,
     meta: {
-      consent: getConsent() === 'granted',
+      consent: true, // no consent bar on this page (owner's choice)
       fbp: cookie('_fbp') || undefined,
       fbc,
       sourceUrl: `${window.location.origin}${window.location.pathname}`,

@@ -181,7 +181,7 @@ export async function POST(request: NextRequest) {
   if (!ok) return json({ ok: false, error: 'upstream' }, 502)
   rememberAccepted(orderId)
 
-  // Meta Conversions API: only for a saved order, only if the visitor accepted the Pixel, after the answer is sent.
+  // Meta Conversions API: only for a saved order, after the answer is sent.
   // The browser Lead carries the same event_id (the order id), so Meta counts it once. A failure here is only logged.
   if (reportable && meta?.consent) {
     const send = () =>

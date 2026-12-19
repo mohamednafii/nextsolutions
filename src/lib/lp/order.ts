@@ -50,7 +50,7 @@ export const orderRequestSchema = z.object({
   utm: z.optional(z.partialRecord(z.enum(utmKeys), z.string().check(z.maxLength(200)))),
   /** Meta click id from the landing URL (an ad-click identifier, not personal data). */
   fbclid: z.optional(z.string().check(z.maxLength(300))),
-  /** Meta browser context. `consent` is the visitor's choice: without it nothing goes to Meta. */
+  /** Meta browser context. `consent: false` → nothing goes to Meta. */
   meta: z.optional(
     z.object({
       consent: z.boolean(),
