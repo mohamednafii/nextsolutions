@@ -14,7 +14,8 @@ import { capiConfigured, sendLeadToMeta } from '@/lib/lp/meta-capi'
  *   At least one of the two destinations is required; when both are set, BOTH must accept the order.
  *   ORDER_WEBHOOK_SECRET  optional — sent as the X-Webhook-Secret header
  *   ORDER_TEST_MODE=1     optional — marks every order as a test (no ad conversion is tracked)
- *   META_CAPI_ACCESS_TOKEN / META_TEST_EVENT_CODE  optional — Lead sent to the Meta Conversions API (lib/lp/meta-capi.ts)
+ *   META_CAPI_ACCESS_TOKEN  optional — Lead sent to the Meta Conversions API (lib/lp/meta-capi.ts)
+ *   META_TEST_EVENT_CODE    optional — used only for setup-check orders (/lp/agence-voyage?ns_meta_test=1)
  *
  * Success (200) ONLY when every configured destination accepted the order (the sheet: Google confirmed the row;
  * the webhook: it answered 2xx after persisting the order).
@@ -82,9 +83,13 @@ export async function POST(request: NextRequest) {
   }
 
   const { nsHp, orderId, utm, terms, fbclid, meta, ...order } = parsed.data
-  const test = process.env.NODE_ENV !== 'production' || process.env.ORDER_TEST_MODE === '1'
-  // Test orders are never reported as conversions — unless a Meta test event code is set (Test Events tab).
-  const reportable = !test || !!process.env.META_TEST_EVENT_CODE
+  // A setup check (?ns_meta_test=1) is a test order: marked test in the sheet / webhook.
+  const metaCheck = meta?.test === true
+  const test = process.env.NODE_ENV !== 'production' || process.env.ORDER_TEST_MODE === '1' || metaCheck
+  const testEventCode = metaCheck ? process.env.META_TEST_EVENT_CODE?.trim() || undefined : undefined
+  // Test orders are never reported as conversions — except a setup check while META_TEST_EVENT_CODE is set
+  // (its server Lead then goes to Events Manager → Test Events only).
+  const reportable = !test || !!testEventCode
 
   // Retries of an order this instance already delivered: same answer, no second delivery.
   if (accepted.has(orderId)) return json({ ok: true, orderId, duplicate: true, test, lead: false })
@@ -215,7 +220,7 @@ export async function POST(request: NextRequest) {
         sourceUrl: meta.sourceUrl ?? request.headers.get('referer')?.split(/[?#]/)[0],
         ip,
         userAgent: request.headers.get('user-agent') ?? undefined,
-      })
+      }, { testEventCode })
     try {
       after(send)
     } catch {

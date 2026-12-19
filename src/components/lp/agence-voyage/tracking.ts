@@ -1,7 +1,7 @@
 'use client'
 
 import { utmKeys, type UtmKey } from '@/lib/lp/order'
-import { META_CONTENT, META_PIXEL_ID } from '@/lib/lp/meta'
+import { META_CONTENT, META_LEAD_EVENT, META_PIXEL_ID, META_TEST_PARAM } from '@/lib/lp/meta'
 
 /**
  * Attribution + Meta Pixel for /lp/agence-voyage.
@@ -109,7 +109,8 @@ export function trackLeadOnce(orderId: string, { duplicate, lead }: { duplicate:
   if (duplicate || !lead) return false
   const sent = safe(() => JSON.parse(localStorage.getItem(LEAD_STORE) || '[]') as string[], [])
   if (sent.includes(orderId)) return false
-  if (!track('Lead', { ...META_CONTENT }, { eventID: orderId })) return false
+  // eventID === the Conversions API event_id (the order id, echoed by the server), same event name: Meta keeps one.
+  if (!track(META_LEAD_EVENT, { ...META_CONTENT }, { eventID: orderId })) return false
   safe(() => localStorage.setItem(LEAD_STORE, JSON.stringify([...sent.slice(-19), orderId])), undefined)
   return true
 }
@@ -132,6 +133,16 @@ export function captureFbclid(): { fbclid?: string; ts?: number } {
 const cookie = (name: string) =>
   safe(() => document.cookie.split('; ').find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1), undefined)
 
+const TEST_STORE = 'ns-lp-meta-test'
+
+/** A visit opened with ?ns_meta_test=1 is a setup check (kept for the visit): its Lead goes to Events Manager → Test Events. */
+export function isMetaTestVisit(): boolean {
+  return safe(() => {
+    if (new URLSearchParams(window.location.search).get(META_TEST_PARAM) === '1') sessionStorage.setItem(TEST_STORE, '1')
+    return sessionStorage.getItem(TEST_STORE) === '1'
+  }, false)
+}
+
 /** What the server needs for the Conversions API (identifiers only, nothing personal). */
 export function metaContext() {
   const { fbclid, ts } = captureFbclid()
@@ -143,6 +154,7 @@ export function metaContext() {
       fbp: cookie('_fbp') || undefined,
       fbc,
       sourceUrl: `${window.location.origin}${window.location.pathname}`,
+      ...(isMetaTestVisit() ? { test: true } : {}),
     },
   }
 }

@@ -182,11 +182,12 @@ describe('POST /api/lp/agence-voyage/order', () => {
     assert.ok(graph, 'Lead sent to Meta')
     assert.match(graph.url, /^https:\/\/graph\.facebook\.com\/v\d+\.\d+\/1754972118892485\/events$/)
     assert.equal(graph.headers.Authorization, 'Bearer test-token')
-    const ev = (graph.body as { data: Array<Record<string, any>> }).data[0]
+    const ev = (graph.body as { data: Array<{ event_id: string; event_name: string; user_data: Record<string, unknown> }> }).data[0]
+    assert.equal(ev.event_name, 'Lead')
     assert.equal(ev.event_id, id)
     assert.deepEqual(ev.user_data.ph, [sha('212612345678')])
     assert.equal(ev.user_data.fbc, 'fb.1.1797600000000.IwAR0abc_DEF-1')
-    assert.match(ev.user_data.client_ip_address, /^196\.200\.0\.\d+$/)
+    assert.match(String(ev.user_data.client_ip_address), /^196\.200\.0\.\d+$/)
     assert.equal((graph.body as Record<string, unknown>).test_event_code, undefined)
   })
 
@@ -248,19 +249,48 @@ describe('POST /api/lp/agence-voyage/order', () => {
     assert.deepEqual((r.json.fields as string[]).sort(), ['languages', 'phone'])
   })
 
-  it('test mode: order saved, no Lead unless META_TEST_EVENT_CODE is set (then it carries the code)', async () => {
+  it('a real order never carries test_event_code, even if META_TEST_EVENT_CODE was left set', async () => {
     configure()
-    process.env.ORDER_TEST_MODE = '1'
-    let r = await post(order('aaaaaaaa-0000-4000-8000-000000000008'))
+    process.env.META_TEST_EVENT_CODE = 'TEST12345'
+    const r = await post(order('aaaaaaaa-0000-4000-8000-000000000008'))
+    assert.equal(r.json.lead, true)
+    assert.equal(r.json.test, false)
+    const graph = await waitForGraph()
+    assert.ok(graph)
+    assert.equal((graph.body as Record<string, unknown>).test_event_code, undefined)
+  })
+
+  it('setup check (?ns_meta_test=1) without a test code: order marked test, no Lead at all', async () => {
+    configure()
+    const id = 'aaaaaaaa-0000-4000-8000-000000000009'
+    const r = await post(order(id, { meta: { ...order(id).meta, test: true } }))
+    assert.equal(r.json.test, true)
     assert.equal(r.json.lead, false)
     await new Promise((res) => setTimeout(res, 50))
     assert.ok(!calls.some((c) => isGraph(c.url)))
-    calls = []
+    assert.equal((calls.find((c) => c.url === 'https://hook.test/order')?.body as { test: boolean }).test, true)
+  })
+
+  it('setup check with META_TEST_EVENT_CODE: Lead sent with the test code and the same event_id', async () => {
+    configure()
     process.env.META_TEST_EVENT_CODE = 'TEST12345'
-    r = await post(order('aaaaaaaa-0000-4000-8000-000000000009'))
+    const id = 'aaaaaaaa-0000-4000-8000-000000000010'
+    const r = await post(order(id, { meta: { ...order(id).meta, test: true } }))
     assert.equal(r.json.lead, true)
     const graph = await waitForGraph()
-    assert.equal((graph?.body as Record<string, unknown>).test_event_code, 'TEST12345')
+    const body = graph?.body as { test_event_code?: string; data: Array<{ event_id: string }> }
+    assert.equal(body.test_event_code, 'TEST12345')
+    assert.equal(body.data[0].event_id, id)
+  })
+
+  it('ORDER_TEST_MODE alone (preview deployment) never reports a Lead', async () => {
+    configure()
+    process.env.ORDER_TEST_MODE = '1'
+    process.env.META_TEST_EVENT_CODE = 'TEST12345'
+    const r = await post(order('aaaaaaaa-0000-4000-8000-000000000011'))
+    assert.equal(r.json.lead, false)
+    await new Promise((res) => setTimeout(res, 50))
+    assert.ok(!calls.some((c) => isGraph(c.url)))
   })
 
   it('GET reports the setup without any secret', async () => {
@@ -274,5 +304,32 @@ describe('POST /api/lp/agence-voyage/order', () => {
       testMode: false,
     })
     assert.ok(!JSON.stringify(body).includes('test-token'))
+  })
+})
+
+describe('deduplication contract: browser Pixel Lead === Conversions API Lead', () => {
+  it('same event name and eventID === event_id (the order id)', async () => {
+    const fbqCalls: unknown[][] = []
+    const store = new Map<string, string>()
+    const g = globalThis as Record<string, unknown>
+    const fbq = Object.assign((...args: unknown[]) => void fbqCalls.push(args), { loaded: true })
+    g.window = { fbq, location: { search: '', origin: 'https://nextsolutionsagency.com', pathname: '/lp/agence-voyage' } }
+    g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    try {
+      const { trackLeadOnce } = await import('../src/components/lp/agence-voyage/tracking')
+      const orderId = 'bbbbbbbb-0000-4000-8000-000000000001'
+      assert.equal(trackLeadOnce(orderId, { duplicate: false, lead: true }), true)
+      assert.equal(trackLeadOnce(orderId, { duplicate: false, lead: true }), false, 'never twice for one order')
+      assert.equal(trackLeadOnce('bbbbbbbb-0000-4000-8000-000000000002', { duplicate: false, lead: false }), false, 'not when the server says no')
+      assert.equal(fbqCalls.length, 1)
+      const [method, name, , options] = fbqCalls[0] as [string, string, unknown, { eventID: string }]
+      const server = buildLeadEvent({ eventId: orderId, phone: '0612345678' })
+      assert.equal(method, 'track')
+      assert.equal(name, server.event_name)
+      assert.equal(options.eventID, server.event_id)
+    } finally {
+      delete g.window
+      delete g.localStorage
+    }
   })
 })

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { META_CONTENT, META_PIXEL_ID } from './meta'
+import { META_CONTENT, META_LEAD_EVENT, META_PIXEL_ID } from './meta'
 import { metaPhoneDigits } from './order'
 
 /**
@@ -7,7 +7,8 @@ import { metaPhoneDigits } from './order'
  *
  *   META_CAPI_ACCESS_TOKEN  required to send — Events Manager → dataset → Settings → Conversions API → Generate access token.
  *                           Never in the repo, never in client code, never logged.
- *   META_TEST_EVENT_CODE    optional — adds test_event_code, so events show up in Events Manager → Test Events only.
+ *   META_TEST_EVENT_CODE    optional — test_event_code, added ONLY to the Lead of a setup-check order
+ *                           (/lp/agence-voyage?ns_meta_test=1), never to a real order: forgetting it set cannot hide real leads.
  *   META_GRAPH_VERSION      optional — Graph API version (default below).
  *
  * The Lead carries the SAME event_id as the browser Pixel event (the order id), so Meta counts it once.
@@ -52,7 +53,8 @@ export function buildLeadEvent(i: MetaLeadInput, now = Date.now()) {
   else if (i.fbclid && FBCLID.test(i.fbclid)) user.fbc = `fb.1.${now}.${i.fbclid}`
 
   return {
-    event_name: 'Lead',
+    event_name: META_LEAD_EVENT, // same name as the browser Pixel event…
+    // …and same id (the order id) as the Pixel's eventID: Meta deduplicates on name + id.
     event_time: Math.floor(now / 1000),
     event_id: i.eventId,
     action_source: 'website',
@@ -62,19 +64,25 @@ export function buildLeadEvent(i: MetaLeadInput, now = Date.now()) {
   }
 }
 
+/** Read at call time, server side only. Never logged, never returned, never sent anywhere but to graph.facebook.com. */
+function accessToken(): string | undefined {
+  if (typeof window !== 'undefined') return undefined // never in a browser bundle
+  return process.env.META_CAPI_ACCESS_TOKEN?.trim() || undefined
+}
+
 export function capiConfigured(): boolean {
-  return !!process.env.META_CAPI_ACCESS_TOKEN
+  return !!accessToken()
 }
 
 /** Sends the Lead. Never throws; logs a status code / short reason only (no order data, no token). */
-export async function sendLeadToMeta(input: MetaLeadInput): Promise<boolean> {
-  const token = process.env.META_CAPI_ACCESS_TOKEN
+export async function sendLeadToMeta(input: MetaLeadInput, opts: { testEventCode?: string } = {}): Promise<boolean> {
+  const token = accessToken()
   if (!token) {
     console.warn('[meta] META_CAPI_ACCESS_TOKEN is not set — Lead not sent to the Conversions API.')
     return false
   }
   try {
-    const testCode = process.env.META_TEST_EVENT_CODE
+    const testCode = opts.testEventCode?.trim()
     const res = await fetch(`${GRAPH_URL}/${GRAPH_VERSION}/${META_PIXEL_ID}/events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -83,10 +91,15 @@ export async function sendLeadToMeta(input: MetaLeadInput): Promise<boolean> {
       cache: 'no-store',
     })
     if (!res.ok) {
-      const err = (await res.json().catch(() => null)) as { error?: { code?: number; type?: string } } | null
-      console.error(`[meta] Conversions API answered ${res.status}${err?.error ? ` (code ${err.error.code}, ${err.error.type})` : ''}`)
+      const err = (await res.json().catch(() => null)) as { error?: { code?: number; type?: string; fbtrace_id?: string } } | null
+      console.error(
+        `[meta] Conversions API answered ${res.status}${err?.error ? ` (code ${err.error.code}, ${err.error.type}, fbtrace_id ${err.error.fbtrace_id})` : ''}`,
+      )
       return false
     }
+    const ok = (await res.json().catch(() => null)) as { events_received?: number; fbtrace_id?: string } | null
+    // No order data, no token: enough to confirm delivery in the hosting logs.
+    console.info(`[meta] Lead sent to the Conversions API (events_received ${ok?.events_received ?? '?'}${testCode ? ', test event' : ''})`)
     return true
   } catch (err) {
     console.error('[meta] Conversions API request failed:', err instanceof Error ? err.name : 'unknown')

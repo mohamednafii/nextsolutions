@@ -83,6 +83,8 @@ export const orderRequestSchema = z.object({
       fbp: z.optional(z.string().check(z.maxLength(200))),
       fbc: z.optional(z.string().check(z.maxLength(200))),
       sourceUrl: z.optional(z.string().check(z.maxLength(500))),
+      /** Setup check (?ns_meta_test=1): the order is marked test; its Lead uses META_TEST_EVENT_CODE, if set. */
+      test: z.optional(z.boolean()),
     }),
   ),
 })
