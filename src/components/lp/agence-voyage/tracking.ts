@@ -1,7 +1,14 @@
 'use client'
 
 import { utmKeys, type UtmKey } from '@/lib/lp/order'
-import { META_CONTENT, META_LEAD_EVENT, META_PIXEL_ID, META_TEST_PARAM } from '@/lib/lp/meta'
+import {
+  isMirroredEvent,
+  META_CONTENT,
+  META_EVENTS_ENDPOINT,
+  META_LEAD_EVENT,
+  META_PIXEL_ID,
+  META_TEST_PARAM,
+} from '@/lib/lp/meta'
 
 /**
  * Attribution + Meta Pixel for /lp/agence-voyage.
@@ -12,6 +19,9 @@ import { META_CONTENT, META_LEAD_EVENT, META_PIXEL_ID, META_TEST_PARAM } from '@
  *  - Standard events: PageView · ViewContent (once) · InitiateCheckout (once) · Lead (once per new saved order,
  *    eventID = order id, same id on the server's Conversions API call) · Contact (WhatsApp / phone / e-mail link click).
  *    Custom events (trackCustom, no personal data): see MetaEvents.tsx.
+ *  - Browser + server: every event gets an eventID and is mirrored, with the same name and id, to
+ *    /api/lp/agence-voyage/events, which sends it to the Conversions API (event_id) — Meta keeps one of each pair.
+ *    The Lead is the exception: its server twin is sent by the order route (eventID = order id).
  *  - Never Purchase: a bank transfer is not paid at this point. Never Lead on a click or an error.
  */
 
@@ -73,25 +83,100 @@ export function loadPixel() {
   s.src = 'https://connect.facebook.net/en_US/fbevents.js'
   document.head.appendChild(s)
   fbq('init', PIXEL_ID)
-  fbq('track', 'PageView')
+  const pageViewId = newEventId()
+  fbq('track', 'PageView', {}, { eventID: pageViewId })
+  mirror('PageView', pageViewId)
 }
 
-/** Standard Meta event. Returns whether it was handed to the Pixel. */
+/** eventID shared by the Pixel call and its Conversions API twin. */
+export function newEventId(): string {
+  return safe(
+    () => crypto.randomUUID(),
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}-${Math.random().toString(36).slice(2, 12)}`,
+  )
+}
+
+type Mirrored = { name: string; id: string; time: number; params?: Record<string, string | number | boolean> }
+const queue: Mirrored[] = []
+let flushTimer: ReturnType<typeof setTimeout> | undefined
+let flushHooked = false
+
+/** Only flat, short, non-personal values go to the server (same values as the Pixel call). */
+function cleanParams(params?: Record<string, unknown>) {
+  if (!params) return undefined
+  const out: Record<string, string | number | boolean> = {}
+  for (const [k, v] of Object.entries(params)) {
+    if (typeof v === 'string') out[k] = v.slice(0, 100)
+    else if ((typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean') out[k] = v
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+/** Queues the server twin of a Pixel event; sent in small batches (≤ 1 s later, or when the page is hidden). */
+function mirror(name: string, id: string, params?: Record<string, unknown>) {
+  if (!isMirroredEvent(name)) return
+  queue.push({ name, id, time: Date.now(), params: cleanParams(params) })
+  if (!flushHooked) {
+    flushHooked = true
+    safe(() => {
+      addEventListener('pagehide', flushMirror)
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushMirror())
+    }, undefined)
+  }
+  if (queue.length >= 20) flushMirror()
+  else flushTimer ??= setTimeout(flushMirror, 1000)
+}
+
+/** Sends the queued twins to the server (sendBeacon survives the page closing; fetch keepalive otherwise). */
+export function flushMirror() {
+  if (flushTimer) clearTimeout(flushTimer)
+  flushTimer = undefined
+  if (!queue.length) return
+  const { fbclid, ts } = captureFbclid()
+  const body = JSON.stringify({
+    events: queue.splice(0, 25),
+    fbp: cookie('_fbp') || undefined,
+    fbc: cookie('_fbc') || (fbclid ? `fb.1.${ts ?? Date.now()}.${fbclid}` : undefined),
+    fbclid,
+    sourceUrl: safe(() => `${window.location.origin}${window.location.pathname}`, undefined),
+    ...(isMetaTestVisit() ? { test: true } : {}),
+  })
+  const sent = safe(() => navigator.sendBeacon?.(META_EVENTS_ENDPOINT, new Blob([body], { type: 'application/json' })) ?? false, false)
+  if (!sent) {
+    safe(
+      () =>
+        void fetch(META_EVENTS_ENDPOINT, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(
+          () => undefined,
+        ),
+      undefined,
+    )
+  }
+  if (queue.length) flushMirror()
+}
+
+/**
+ * Standard Meta event, sent by the Pixel with an eventID and mirrored to the server with the same name and id.
+ * Pass options.eventID to choose the id (the Lead uses the order id; its server twin comes from the order route).
+ * Returns whether it was handed to the Pixel.
+ */
 export function track(name: string, params?: Record<string, unknown>, options?: { eventID: string }): boolean {
   if (typeof window === 'undefined') return false
   loadPixel()
   if (!window.fbq) return false
-  if (options) window.fbq('track', name, params ?? {}, options)
-  else window.fbq('track', name, params ?? {})
+  const eventID = options?.eventID ?? newEventId()
+  window.fbq('track', name, params ?? {}, { eventID })
+  mirror(name, eventID, params)
   return true
 }
 
-/** Custom event (no personal data in params). */
+/** Custom event (no personal data in params), Pixel + server twin with the same eventID. */
 export function trackCustom(name: string, params?: Record<string, unknown>): boolean {
   if (typeof window === 'undefined') return false
   loadPixel()
   if (!window.fbq) return false
-  window.fbq('trackCustom', name, params ?? {})
+  const eventID = newEventId()
+  window.fbq('trackCustom', name, params ?? {}, { eventID })
+  mirror(name, eventID, params)
   return true
 }
 

@@ -333,3 +333,163 @@ describe('deduplication contract: browser Pixel Lead === Conversions API Lead', 
     }
   })
 })
+
+describe('POST /api/lp/agence-voyage/events (server twin of the Pixel events)', () => {
+  type Call = { url: string; body: { data: Array<Record<string, unknown>>; test_event_code?: string } }
+  let calls: Call[] = []
+  const realFetch = globalThis.fetch
+  const env = { ...process.env }
+  let route: typeof import('../src/app/api/lp/agence-voyage/events/route')
+  let ip = 1
+
+  before(async () => {
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(input), body: JSON.parse(String(init?.body)) })
+      return new Response(JSON.stringify({ events_received: 1 }), { status: 200 })
+    }) as typeof fetch
+    route = await import('../src/app/api/lp/agence-voyage/events/route')
+  })
+  after(() => {
+    globalThis.fetch = realFetch
+  })
+  afterEach(() => {
+    calls = []
+    process.env = { ...env }
+  })
+
+  const post = async (body: unknown, headers: Record<string, string> = { origin: 'https://www.nextsolutionsagency.com' }) => {
+    const { NextRequest } = await import('next/server')
+    process.env.META_CAPI_ACCESS_TOKEN ??= 'test-token'
+    const res = await route.POST(
+      new NextRequest('https://nextsolutionsagency.com/api/lp/agence-voyage/events', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': `41.250.0.${ip++}`, 'user-agent': 'Mozilla/5.0 test', ...headers },
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+      }),
+    )
+    return res.status
+  }
+  const sent = async () => {
+    for (let i = 0; i < 50 && !calls.length; i++) await new Promise((r) => setTimeout(r, 10))
+    return calls
+  }
+  const batch = {
+    events: [
+      { name: 'PageView', id: 'pv-00000001', time: Date.now() - 2000 },
+      { name: 'ViewContent', id: 'vc-00000001', params: { content_name: 'Site agence de voyage V6', value: 2500, currency: 'MAD' } },
+      { name: 'ScrollDepth', id: 'sd-00000001', params: { percent: 50 } },
+    ],
+    fbp: 'fb.1.1797600000000.123456789',
+    fbc: 'fb.1.1797600000000.IwAR0abc',
+    sourceUrl: 'https://nextsolutionsagency.com/lp/agence-voyage',
+  }
+
+  it('relays every event with the same event_name and event_id as the Pixel, in one Conversions API call', async () => {
+    assert.equal(await post(batch), 204)
+    const [call] = await sent()
+    assert.ok(call)
+    assert.match(call.url, /\/1754972118892485\/events$/)
+    assert.deepEqual(
+      call.body.data.map((e) => [e.event_name, e.event_id]),
+      [
+        ['PageView', 'pv-00000001'],
+        ['ViewContent', 'vc-00000001'],
+        ['ScrollDepth', 'sd-00000001'],
+      ],
+    )
+    const ud = call.body.data[0].user_data as Record<string, string>
+    assert.equal(ud.fbp, batch.fbp)
+    assert.equal(ud.fbc, batch.fbc)
+    assert.match(ud.client_ip_address, /^41\.250\.0\.\d+$/)
+    assert.equal(call.body.data[1].action_source, 'website')
+    assert.deepEqual(call.body.data[1].custom_data, { content_name: 'Site agence de voyage V6', value: 2500, currency: 'MAD' })
+    assert.equal(call.body.test_event_code, undefined)
+  })
+
+  it('never relays a Lead (sent by the order route only) nor unknown events; drops repeated ids', async () => {
+    assert.equal(
+      await post({
+        events: [
+          { name: 'Lead', id: 'lead-0000001' },
+          { name: 'Purchase', id: 'buy-00000001' },
+          { name: 'CtaClick', id: 'cta-0000001', params: { location: 'hero' } },
+          { name: 'CtaClick', id: 'cta-0000001', params: { location: 'hero' } },
+        ],
+      }),
+      204,
+    )
+    const [call] = await sent()
+    assert.deepEqual(call.body.data.map((e) => e.event_name), ['CtaClick'])
+  })
+
+  it('refuses calls from another site, bad JSON and invalid events', async () => {
+    assert.equal(await post(batch, { origin: 'https://evil.example' }), 403)
+    assert.equal(await post(batch, {}), 403)
+    assert.equal(await post('{not json'), 400)
+    assert.equal(await post({ events: [{ name: 'PageView', id: 'x' }] }), 422)
+    assert.equal(await post({ events: [] }), 422)
+    await new Promise((r) => setTimeout(r, 50))
+    assert.equal(calls.length, 0)
+  })
+
+  it('test code only for a setup-check visit (test: true)', async () => {
+    process.env.META_TEST_EVENT_CODE = 'TEST12345'
+    await post(batch)
+    assert.equal((await sent())[0].body.test_event_code, undefined)
+    calls = []
+    await post({ ...batch, test: true })
+    assert.equal((await sent())[0].body.test_event_code, 'TEST12345')
+  })
+
+  it('without a token: answers 204 and calls nobody', async () => {
+    process.env.META_CAPI_ACCESS_TOKEN = ''
+    assert.equal(await post(batch), 204)
+    await new Promise((r) => setTimeout(r, 50))
+    assert.equal(calls.length, 0)
+  })
+})
+
+describe('browser side: each Pixel call and its server twin share name and eventID', () => {
+  it('track / trackCustom / PageView send { eventID } to fbq and queue the same id for the server', async () => {
+    const fbqCalls: unknown[][] = []
+    const beacons: string[] = []
+    const g = globalThis as Record<string, unknown>
+    const realNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+    g.window = { location: { search: '', origin: 'https://nextsolutionsagency.com', pathname: '/lp/agence-voyage' } }
+    g.document = {
+      cookie: '_fbp=fb.1.1797600000000.123456789',
+      head: { appendChild: () => undefined },
+      createElement: () => ({}),
+      addEventListener: () => undefined,
+      visibilityState: 'visible',
+    }
+    g.addEventListener = () => undefined
+    g.sessionStorage = { getItem: () => null, setItem: () => undefined }
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { sendBeacon: (_url: string, blob: Blob) => (void blob.text().then((t) => beacons.push(t)), true) },
+    })
+    try {
+      const t = await import('../src/components/lp/agence-voyage/tracking')
+      // loadPixel installs the fbq stub; record what it receives.
+      t.loadPixel()
+      const w = g.window as { fbq: { queue: unknown[][] } }
+      const pixel = () => [...w.fbq.queue, ...fbqCalls]
+      t.track('ViewContent', { content_name: 'Site agence de voyage V6', value: 2500, currency: 'MAD' })
+      t.trackCustom('ScrollDepth', { percent: 50 })
+      t.flushMirror()
+      await new Promise((r) => setTimeout(r, 20))
+      const tracked = pixel().filter((c) => c[0] === 'track' || c[0] === 'trackCustom') as [string, string, unknown, { eventID: string }][]
+      assert.deepEqual(tracked.map((c) => c[1]), ['PageView', 'ViewContent', 'ScrollDepth'])
+      const server = JSON.parse(beacons[0]) as { events: { name: string; id: string }[]; fbp: string }
+      assert.deepEqual(
+        server.events.map((e) => [e.name, e.id]),
+        tracked.map((c) => [c[1], c[3].eventID]),
+      )
+      assert.equal(server.fbp, 'fb.1.1797600000000.123456789')
+    } finally {
+      for (const k of ['window', 'document', 'addEventListener', 'sessionStorage']) delete g[k]
+      if (realNavigator) Object.defineProperty(globalThis, 'navigator', realNavigator)
+    }
+  })
+})

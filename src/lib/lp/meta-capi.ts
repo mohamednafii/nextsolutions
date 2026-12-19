@@ -3,12 +3,15 @@ import { META_CONTENT, META_LEAD_EVENT, META_PIXEL_ID } from './meta'
 import { metaPhoneDigits } from './order'
 
 /**
- * Meta Conversions API (server side) for the Lead of /lp/agence-voyage. Server only.
+ * Meta Conversions API (server side) for /lp/agence-voyage. Server only.
+ *  - Lead: sent by the order route, with the hashed phone / e-mail (buildLeadEvent).
+ *  - Every other event of the page: mirrored by the browser to /api/lp/agence-voyage/events (buildWebEvent).
+ * Each server event carries the same event_name and event_id as its browser Pixel twin: Meta keeps one.
  *
  *   META_CAPI_ACCESS_TOKEN  required to send — Events Manager → dataset → Settings → Conversions API → Generate access token.
  *                           Never in the repo, never in client code, never logged.
- *   META_TEST_EVENT_CODE    optional — test_event_code, added ONLY to the Lead of a setup-check order
- *                           (/lp/agence-voyage?ns_meta_test=1), never to a real order: forgetting it set cannot hide real leads.
+ *   META_TEST_EVENT_CODE    optional — test_event_code, added ONLY to the events of a setup-check visit
+ *                           (/lp/agence-voyage?ns_meta_test=1), never to a real visit: forgetting it set cannot hide real data.
  *   META_GRAPH_VERSION      optional — Graph API version (default below).
  *
  * The Lead carries the SAME event_id as the browser Pixel event (the order id), so Meta counts it once.
@@ -74,35 +77,85 @@ export function capiConfigured(): boolean {
   return !!accessToken()
 }
 
-/** Sends the Lead. Never throws; logs a status code / short reason only (no order data, no token). */
-export async function sendLeadToMeta(input: MetaLeadInput, opts: { testEventCode?: string } = {}): Promise<boolean> {
+/**
+ * A browser event mirrored to the server: same name and same event_id as the Pixel call, plus the identifiers the
+ * server knows (IP, user agent) and the browser cookies (fbp, fbc). No personal data.
+ */
+export type MetaWebEventInput = {
+  name: string
+  eventId: string
+  /** ms since epoch, as seen by the browser; clamped to the last 7 days. */
+  time?: number
+  params?: Record<string, string | number | boolean>
+  fbp?: string
+  fbc?: string
+  fbclid?: string
+  sourceUrl?: string
+  ip?: string
+  userAgent?: string
+}
+
+export function buildWebEvent(i: MetaWebEventInput, now = Date.now()) {
+  const user: Record<string, unknown> = {}
+  if (i.ip && i.ip !== 'unknown') user.client_ip_address = i.ip
+  if (i.userAgent) user.client_user_agent = i.userAgent.slice(0, 500)
+  if (i.fbp && FB_COOKIE.test(i.fbp)) user.fbp = i.fbp
+  if (i.fbc && FB_COOKIE.test(i.fbc)) user.fbc = i.fbc
+  else if (i.fbclid && FBCLID.test(i.fbclid)) user.fbc = `fb.1.${now}.${i.fbclid}`
+  // Meta refuses events from the future or older than 7 days.
+  const t = typeof i.time === 'number' && i.time <= now + 60_000 && i.time >= now - 7 * 86_400_000 ? i.time : now
+  return {
+    event_name: i.name, // === the Pixel event name
+    event_time: Math.floor(Math.min(t, now) / 1000),
+    event_id: i.eventId, // === the Pixel eventID
+    action_source: 'website',
+    ...(i.sourceUrl && /^https?:\/\//.test(i.sourceUrl) ? { event_source_url: i.sourceUrl.slice(0, 500) } : {}),
+    user_data: user,
+    ...(i.params && Object.keys(i.params).length ? { custom_data: i.params } : {}),
+  }
+}
+
+type GraphEvent = ReturnType<typeof buildLeadEvent> | ReturnType<typeof buildWebEvent>
+
+/** One Conversions API call (≤ 1000 events, Meta's limit). Never throws; logs a status / short reason only. */
+export async function sendEventsToMeta(
+  events: GraphEvent[],
+  opts: { testEventCode?: string; label?: string } = {},
+): Promise<boolean> {
+  const label = opts.label ?? `${events.length} event(s)`
   const token = accessToken()
   if (!token) {
-    console.warn('[meta] META_CAPI_ACCESS_TOKEN is not set — Lead not sent to the Conversions API.')
+    console.warn(`[meta] META_CAPI_ACCESS_TOKEN is not set — ${label} not sent to the Conversions API.`)
     return false
   }
+  if (!events.length) return true
   try {
     const testCode = opts.testEventCode?.trim()
     const res = await fetch(`${GRAPH_URL}/${GRAPH_VERSION}/${META_PIXEL_ID}/events`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ data: [buildLeadEvent(input)], ...(testCode ? { test_event_code: testCode } : {}) }),
+      body: JSON.stringify({ data: events.slice(0, 1000), ...(testCode ? { test_event_code: testCode } : {}) }),
       signal: AbortSignal.timeout(8_000),
       cache: 'no-store',
     })
     if (!res.ok) {
       const err = (await res.json().catch(() => null)) as { error?: { code?: number; type?: string; fbtrace_id?: string } } | null
       console.error(
-        `[meta] Conversions API answered ${res.status}${err?.error ? ` (code ${err.error.code}, ${err.error.type}, fbtrace_id ${err.error.fbtrace_id})` : ''}`,
+        `[meta] Conversions API answered ${res.status} for ${label}${err?.error ? ` (code ${err.error.code}, ${err.error.type}, fbtrace_id ${err.error.fbtrace_id})` : ''}`,
       )
       return false
     }
-    const ok = (await res.json().catch(() => null)) as { events_received?: number; fbtrace_id?: string } | null
-    // No order data, no token: enough to confirm delivery in the hosting logs.
-    console.info(`[meta] Lead sent to the Conversions API (events_received ${ok?.events_received ?? '?'}${testCode ? ', test event' : ''})`)
+    const ok = (await res.json().catch(() => null)) as { events_received?: number } | null
+    // No visitor data, no token: enough to confirm delivery in the hosting logs.
+    console.info(`[meta] ${label} sent to the Conversions API (events_received ${ok?.events_received ?? '?'}${testCode ? ', test event' : ''})`)
     return true
   } catch (err) {
-    console.error('[meta] Conversions API request failed:', err instanceof Error ? err.name : 'unknown')
+    console.error(`[meta] Conversions API request failed for ${label}:`, err instanceof Error ? err.name : 'unknown')
     return false
   }
+}
+
+/** Sends the Lead (order route). Same event_id as the browser Lead. */
+export function sendLeadToMeta(input: MetaLeadInput, opts: { testEventCode?: string } = {}): Promise<boolean> {
+  return sendEventsToMeta([buildLeadEvent(input)], { ...opts, label: 'Lead' })
 }
