@@ -15,7 +15,7 @@ const CONTACT = 'a[href*="wa.me"], a[href*="api.whatsapp.com"], a[href*="whatsap
  *  Standard: ViewContent (once: order section seen, or 15 s on the page) · InitiateCheckout (once: first time the
  *            order form is used) · Contact (click on a WhatsApp / tel: / mailto: link). Lead + PageView: tracking.ts.
  *  Custom:   CtaClick {location} · SectionView {section} · ScrollDepth {percent} · TimeOnPage {seconds} — each once
- *            per visit. DemoOpen / FaqOpen / FormError are fired by their own components.
+ *            per visit. DemoOpen / FaqOpen / FormError / FormBlocked are fired by their own components.
  *  No personal data in any parameter.
  */
 export function MetaEvents() {

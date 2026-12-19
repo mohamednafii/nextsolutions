@@ -6,11 +6,12 @@ import { useForm, type FieldErrors } from 'react-hook-form'
 import { copy, legal } from '@/content/lp/agence-voyage'
 import { orderFieldOrder, orderSchema, type OrderField, type OrderInput, type OrderResponse } from '@/lib/lp/order'
 import { ArrowRight } from './icons'
+import { whatsappHref } from '@/lib/site'
 import { captureUtm, metaContext, trackCustom, trackLeadOnce } from './tracking'
 import { lines } from './text'
 
 const o = copy.order
-type Failure = keyof typeof o.failure | null
+type Failure = Exclude<keyof typeof o.failure, 'title' | 'whatsapp' | 'whatsappMessage'> | null
 type Status = 'idle' | 'sending' | 'success' | 'error'
 
 const fieldId = (k: OrderField) => (k === 'languages' ? 'lv-f-languages-fr' : `lv-f-${k}`)
@@ -33,6 +34,8 @@ export function OrderForm() {
   const sending = useRef(false)
   const orderId = useRef<string | null>(null)
   const successRef = useRef<HTMLDivElement>(null)
+  const errorsSent = useRef(new Set<string>())
+  const failedAttempts = useRef(0)
 
   const {
     register,
@@ -44,7 +47,7 @@ export function OrderForm() {
     mode: 'onTouched',
     reValidateMode: 'onChange',
     shouldFocusError: false, // done below, in field order, including the checkbox groups
-    defaultValues: { name: '', agency: '', city: '', phone: '', email: '', languages: [], terms: false as unknown as true, company: '' },
+    defaultValues: { name: '', agency: '', city: '', phone: '', email: '', languages: [], terms: false as unknown as true, nsHp: '' },
   })
 
   useEffect(() => {
@@ -60,8 +63,23 @@ export function OrderForm() {
     if (first) document.getElementById(fieldId(first))?.focus()
   }
 
+  /**
+   * FormError once per distinct error (kind + fields) per visit, with the attempt number — one visitor clicking
+   * "Valider" 30 times no longer shows up as 30 errors. FormBlocked once, from the 3rd failed attempt:
+   * a visitor who really wants to order and cannot (the case that costs a lead).
+   */
+  const reportError = (kind: string, fields?: string) => {
+    failedAttempts.current += 1
+    const attempt = failedAttempts.current
+    const key = `${kind}|${fields ?? ''}`
+    if (!errorsSent.current.has(key) && trackCustom('FormError', { kind, ...(fields ? { fields } : {}), attempt })) {
+      errorsSent.current.add(key)
+    }
+    if (attempt === 3) trackCustom('FormBlocked', { kind, ...(fields ? { fields } : {}) })
+  }
+
   const onInvalid = (errs: FieldErrors<OrderInput>) => {
-    trackCustom('FormError', { kind: 'validation', fields: Object.keys(errs).join(',') })
+    reportError('validation', Object.keys(errs).join(','))
     focusFirst(Object.keys(errs))
   }
 
@@ -94,10 +112,10 @@ export function OrderForm() {
       } else {
         setFailure('generic')
       }
-      trackCustom('FormError', { kind: json && !json.ok ? json.error : `http_${res.status}` })
+      reportError(json && !json.ok ? json.error : `http_${res.status}`)
       setStatus('error')
     } catch {
-      trackCustom('FormError', { kind: 'network' })
+      reportError('network')
       setFailure('network')
       setStatus('error')
     } finally {
@@ -184,9 +202,19 @@ export function OrderForm() {
       </fieldset>
 
       {/* Honeypot (bots fill it; people never see it). */}
+      {/* Not named "company": browsers autofill that name and the order was then silently dropped. */}
       <div className="lv-hp" aria-hidden="true">
-        <label htmlFor="lv-f-company">{o.honeypot}</label>
-        <input id="lv-f-company" type="text" tabIndex={-1} autoComplete="off" {...register('company')} />
+        <label htmlFor="lv-f-nshp">{o.honeypot}</label>
+        <input
+          id="lv-f-nshp"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          data-1p-ignore=""
+          data-lpignore="true"
+          data-form-type="other"
+          {...register('nsHp')}
+        />
       </div>
 
       <fieldset className="lv-pay">
@@ -230,6 +258,13 @@ export function OrderForm() {
           <div className="lv-alert">
             <p className="lv-alert__title">{o.failure.title}</p>
             <p>{o.failure[failure]}</p>
+            {failure !== 'validation' && whatsappHref(o.failure.whatsappMessage) ? (
+              <p>
+                <a href={whatsappHref(o.failure.whatsappMessage)} target="_blank" rel="noopener">
+                  {o.failure.whatsapp}
+                </a>
+              </p>
+            ) : null}
           </div>
         ) : hasErrors && submitCount > 0 ? (
           <p className="lv-alert lv-alert--inline">{o.errors.summary}</p>

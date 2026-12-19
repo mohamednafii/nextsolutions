@@ -8,22 +8,45 @@ export const languageValues = ['fr', 'en', 'es', 'ar'] as const
 export const utmKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
 export type UtmKey = (typeof utmKeys)[number]
 
-/** Digits with an optional leading +, separators removed; "00" international prefix → "+". */
-export function normalizePhone(v: string): string {
-  const compact = v.trim().replace(/[\s.\-()/]/g, '')
-  return compact.startsWith('00') ? `+${compact.slice(2)}` : compact
+/** Arabic-Indic (٠١٢…) and Persian (۰۱۲…) digits → ASCII, so a phone typed on an Arabic keyboard is accepted. */
+export function asciiDigits(v: string): string {
+  return v
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
 }
 
 /**
- * Moroccan national (06 12 34 56 78, 05…, 07…), Moroccan international (+212 6…, 00212 6…,
- * +212 (0)6…) and other international numbers (+33 6 12 34 56 78: 8 to 15 digits).
+ * Canonical phone: Moroccan numbers as 0XXXXXXXXX or +212XXXXXXXXX, others as +<digits>.
+ * Separators (spaces, non-breaking spaces, dots, dashes, parentheses, slashes) are removed, "00" → "+",
+ * and the common Moroccan variants are folded in: 212 6… / 2120 6… (no +), +212 (0)6…, and 6… without the leading 0.
+ */
+export function normalizePhone(v: string): string {
+  let c = asciiDigits(v).trim().replace(/[\s\u00A0\u202F.\-()/]/g, '')
+  if (c.startsWith('00')) c = `+${c.slice(2)}`
+  if (/^2120?[5-7]\d{8}$/.test(c)) c = `+${c}`
+  if (/^\+2120[5-7]\d{8}$/.test(c)) c = `+212${c.slice(5)}`
+  if (/^[5-7]\d{8}$/.test(c)) c = `0${c}`
+  return c
+}
+
+/**
+ * Moroccan national (06 12 34 56 78, 05…, 07…, or 6 12 34 56 78), Moroccan international (+212 6…, 00212 6…,
+ * 212 6…, +212 (0)6…) and other international numbers (+33 6 12 34 56 78: 8 to 15 digits).
  */
 export function isValidPhone(v: string): boolean {
-  if (!/^[+\d\s.\-()/]+$/.test(v.trim())) return false
-  const n = normalizePhone(v).replace('+212(0)', '+212').replace(/^\+2120/, '+212')
+  if (!/^[+\d\s\u00A0\u202F.\-()/]+$/.test(asciiDigits(v).trim())) return false
+  const n = normalizePhone(v)
   if (/^0[5-7]\d{8}$/.test(n)) return true
   if (/^\+212[5-7]\d{8}$/.test(n)) return true
   return /^\+(?!212)[1-9]\d{7,14}$/.test(n)
+}
+
+/** What Meta wants for `ph` before hashing: digits only, with the country code (2126XXXXXXXX). */
+export function metaPhoneDigits(raw: string): string | null {
+  const n = normalizePhone(raw)
+  if (/^0[5-7]\d{8}$/.test(n)) return `212${n.slice(1)}`
+  const d = n.replace(/^\+/, '')
+  return /^\d{8,15}$/.test(d) ? d : null
 }
 
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)
@@ -39,8 +62,11 @@ export const orderSchema = z.object({
   email: z.string().check(z.trim(), z.maxLength(200, 'email'), z.refine((v) => v === '' || isEmail(v), 'email')),
   languages: z.array(z.enum(languageValues, 'languages')).check(z.minLength(1, 'languages'), z.maxLength(4, 'languages')),
   terms: z.literal(true, 'terms'),
-  /** Honeypot: must stay empty (filled → accepted silently, never forwarded). */
-  company: z.optional(z.string().check(z.maxLength(500))),
+  /**
+   * Honeypot: must stay empty. Deliberately NOT called "company": browsers autofill a field with that name
+   * (organization), which silently dropped real orders. Filled → not forwarded, logged.
+   */
+  nsHp: z.optional(z.string().check(z.maxLength(500))),
 })
 
 /** What the browser posts: the form + an idempotency key + allowed UTM parameters. */

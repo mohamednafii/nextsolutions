@@ -1,7 +1,7 @@
 import { after, NextResponse, type NextRequest } from 'next/server'
 import { normalizePhone, orderRequestSchema, type OrderResponse } from '@/lib/lp/order'
 import { appendOrder, sheetConfig } from '@/lib/lp/google-sheet'
-import { sendLeadToMeta } from '@/lib/lp/meta-capi'
+import { capiConfigured, sendLeadToMeta } from '@/lib/lp/meta-capi'
 
 /**
  * Orders from /lp/agence-voyage (2 500 DH, bank transfer). Same pattern as /api/lead: the order is
@@ -49,6 +49,22 @@ function rememberAccepted(id: string) {
 
 const json = (body: OrderResponse, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
+/**
+ * Setup check, no secret and no order data: which destinations and Meta options are configured on this
+ * deployment. Lets you verify after a deploy that orders can be saved and that the Lead reaches the Conversions API.
+ */
+export function GET() {
+  return NextResponse.json(
+    {
+      orderDestination: { googleSheet: !!sheetConfig(), webhook: !!process.env.ORDER_WEBHOOK_URL },
+      metaConversionsApi: capiConfigured(),
+      metaTestEventCode: !!process.env.META_TEST_EVENT_CODE,
+      testMode: process.env.NODE_ENV !== 'production' || process.env.ORDER_TEST_MODE === '1',
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  )
+}
+
 export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
 
@@ -65,7 +81,7 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: 'validation', fields }, 422)
   }
 
-  const { company, orderId, utm, terms, fbclid, meta, ...order } = parsed.data
+  const { nsHp, orderId, utm, terms, fbclid, meta, ...order } = parsed.data
   const test = process.env.NODE_ENV !== 'production' || process.env.ORDER_TEST_MODE === '1'
   // Test orders are never reported as conversions — unless a Meta test event code is set (Test Events tab).
   const reportable = !test || !!process.env.META_TEST_EVENT_CODE
@@ -82,7 +98,11 @@ export async function POST(request: NextRequest) {
   if (rateLimited(ip)) return json({ ok: false, error: 'rate_limited' }, 429)
 
   // Honeypot filled → answer like a success without forwarding (bots get no signal), never tracked.
-  if (company) return json({ ok: true, orderId, duplicate: true, test: true, lead: false })
+  // Logged (no order data) so a rise is visible: a real visitor must never end up here.
+  if (nsHp) {
+    console.warn('[order] honeypot filled — order not forwarded')
+    return json({ ok: true, orderId, duplicate: true, test: true, lead: false })
+  }
 
   const endpoint = process.env.ORDER_WEBHOOK_URL
   const sheet = sheetConfig()

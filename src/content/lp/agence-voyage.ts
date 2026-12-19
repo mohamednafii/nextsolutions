@@ -195,6 +195,8 @@ export const copy = {
       validation: 'Certaines informations n’ont pas été acceptées. Vérifiez les champs signalés.',
       network: 'La connexion a échoué. Vérifiez votre réseau, puis réessayez : vos informations sont conservées.',
       generic: 'Une erreur est survenue de notre côté. Réessayez dans un instant : vos informations sont conservées.',
+      whatsapp: 'Le problème continue ? Envoyez-nous votre commande sur WhatsApp.',
+      whatsappMessage: 'Bonjour, je souhaite commander le site pour mon agence de voyage (2 500 DH).',
     },
   },
   success: {

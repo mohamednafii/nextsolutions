@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { META_CONTENT, META_PIXEL_ID } from './meta'
+import { metaPhoneDigits } from './order'
 
 /**
  * Meta Conversions API (server side) for the Lead of /lp/agence-voyage. Server only.
@@ -19,16 +20,8 @@ const GRAPH_VERSION = process.env.META_GRAPH_VERSION || 'v27.0'
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex')
 
-/** Meta wants digits only, with the country code: 06 12 34 56 78 / +212 6… / 00212 6… / +212 (0)6… → 2126XXXXXXXX. */
-export function metaPhone(raw: string): string | null {
-  let d = raw.trim().replace(/[\s.\-()/]/g, '')
-  if (d.startsWith('00')) d = d.slice(2)
-  d = d.replace(/^\+/, '')
-  if (!/^\d{8,15}$/.test(d)) return null
-  if (/^0[5-7]\d{8}$/.test(d)) return `212${d.slice(1)}`
-  if (/^2120[5-7]\d{8}$/.test(d)) return `212${d.slice(4)}`
-  return d
-}
+/** Meta wants digits only, with the country code: 06 12 34 56 78 / +212 6… / 00212 6… / 212 6… → 2126XXXXXXXX. */
+export const metaPhone = metaPhoneDigits
 
 const FB_COOKIE = /^fb\.[0-2]\.\d{10,13}\.[A-Za-z0-9._-]{1,200}$/
 const FBCLID = /^[A-Za-z0-9_-]{1,300}$/
